@@ -1,211 +1,321 @@
+
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LifeBuoy, ArrowLeft, CheckCircle, Clock } from 'lucide-react';
+import { LifeBuoy, ArrowLeft, Calculator, Bus, Car, Users, MapPin } from 'lucide-react';
 import { SERVICES } from '../../config/services';
 
 const service = SERVICES.find((s) => s.id === 'feature4');
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+
 export const Feature4Entry = () => {
+  const [origin, setOrigin] = useState('');
+  const [destination, setDestination] = useState('');
+  const [distanceKm, setDistanceKm] = useState('');
+  const [passengers, setPassengers] = useState('1');
+  const [budget, setBudget] = useState('');
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [imgError, setImgError] = useState(false);
+
+  const handleCalculate = async (e) => {
+    e.preventDefault();
+    setError('');
+    setResults(null);
+
+    if (!origin.trim() || !destination.trim()) {
+      setError('Please enter both starting point and destination.');
+      return;
+    }
+
+    if (Number(distanceKm) <= 0 || Number(passengers) <= 0) {
+      setError('Please enter a valid distance and passenger count.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/feature4/estimate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          origin,
+          destination,
+          distanceKm: Number(distanceKm),
+          passengers: Number(passengers),
+          ...(budget !== '' ? { budget: Number(budget) } : {})
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Could not calculate transport cost.');
+      }
+
+      setResults(data);
+    } catch (err) {
+      setError(err.message || 'Server connection failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cardStyle = {
+    background: 'rgba(255,255,255,0.04)',
+    border: '1px solid rgba(255,255,255,0.1)',
+    borderRadius: '16px',
+    padding: '1.5rem'
+  };
+
+  const inputStyle = {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '0.85rem 1rem',
+    marginTop: '0.5rem',
+    borderRadius: '10px',
+    border: '1px solid rgba(255,255,255,0.15)',
+    background: 'rgba(255,255,255,0.06)',
+    color: '#fff',
+    fontSize: '0.95rem',
+    outline: 'none'
+  };
 
   return (
     <div style={{ minHeight: '100%' }}>
-      {/* ─── Hero ─── */}
-      <div style={{ position: 'relative', height: '380px', overflow: 'hidden' }}>
+      <div style={{ position: 'relative', height: '300px', overflow: 'hidden' }}>
         {!imgError ? (
           <img
             src={service.heroImage}
             alt={service.title}
-            loading="eager"
             onError={() => setImgError(true)}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 50%' }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
           <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #f59e0b, #d97706)' }} />
         )}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(to bottom, rgba(8,18,30,0.4) 0%, rgba(8,18,30,0.85) 100%)',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: '100px',
-            background: 'linear-gradient(to bottom, transparent, var(--bg-dark))',
-          }}
-        />
-        <Link
-          to="/dashboard"
-          style={{
-            position: 'absolute',
-            top: '1.5rem',
-            left: '1.5rem',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.45rem 1rem',
-            background: 'rgba(0,0,0,0.4)',
-            backdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255,255,255,0.15)',
-            borderRadius: '100px',
-            color: 'rgba(255,255,255,0.85)',
-            textDecoration: 'none',
-            fontSize: '0.82rem',
-            fontWeight: '600',
-            zIndex: 10,
-          }}
-        >
-          <ArrowLeft size={14} />
-          Back to Dashboard
+
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(to bottom, rgba(8,18,30,0.35), rgba(8,18,30,0.9))'
+        }} />
+
+        <Link to="/dashboard" style={{
+          position: 'absolute',
+          top: '1.5rem',
+          left: '1.5rem',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          padding: '0.6rem 1rem',
+          background: 'rgba(0,0,0,0.5)',
+          borderRadius: '100px',
+          color: '#fff',
+          textDecoration: 'none',
+          zIndex: 2
+        }}>
+          <ArrowLeft size={16} /> Back to Dashboard
         </Link>
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '2.5rem',
-            left: '0',
-            right: '0',
-            padding: '0 2rem',
-            zIndex: 2,
-            maxWidth: '1280px',
-            margin: '0 auto',
-          }}
-        >
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '56px',
-              height: '56px',
-              borderRadius: '16px',
-              background: service.accentColor,
-              boxShadow: `0 8px 24px ${service.accentColor}70`,
-              marginBottom: '1rem',
-            }}
-          >
-            <LifeBuoy size={28} color="#fff" />
-          </div>
-          <h1
-            style={{
-              margin: '0 0 0.5rem',
-              fontSize: 'clamp(1.8rem, 4vw, 2.8rem)',
-              fontWeight: '800',
-              color: '#fff',
-              fontFamily: 'var(--font-heading)',
-            }}
-          >
-            {service.title}
+
+        <div style={{
+          position: 'absolute',
+          bottom: '2rem',
+          left: '2rem',
+          right: '2rem',
+          zIndex: 2
+        }}>
+          <LifeBuoy size={35} color="#f59e0b" />
+          <h1 style={{ color: '#fff', fontSize: '2.3rem', margin: '0.7rem 0' }}>
+            Transport Cost Estimation
           </h1>
-          <p style={{ margin: 0, fontSize: '1rem', color: 'rgba(255,255,255,0.65)', maxWidth: '500px' }}>
-            {service.tagline}
+          <p style={{ color: 'rgba(255,255,255,0.75)', margin: 0 }}>
+            Compare transport options and estimate your trip expenses.
           </p>
         </div>
       </div>
 
-      {/* ─── Content ─── */}
-      <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '2.5rem 2rem 5rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '1rem',
-            padding: '1.25rem 1.75rem',
-            background: `linear-gradient(135deg, ${service.accentColor}18, ${service.accentColor}08)`,
-            border: `1px solid ${service.accentColor}40`,
-            borderRadius: '16px',
-            marginBottom: '2.5rem',
-          }}
-        >
-          <Clock size={22} color={service.accentColor} style={{ flexShrink: 0 }} />
-          <div>
-            <p style={{ margin: 0, fontWeight: '700', color: '#fff', fontSize: '1rem' }}>Coming Soon</p>
-            <p style={{ margin: '2px 0 0', color: 'rgba(255,255,255,0.5)', fontSize: '0.85rem' }}>
-              Our team is actively building this feature. Stay tuned for the launch!
-            </p>
-          </div>
-          <span
-            style={{
-              marginLeft: 'auto',
-              padding: '0.3rem 0.9rem',
-              background: service.accentColor,
-              borderRadius: '100px',
-              fontSize: '0.75rem',
-              fontWeight: '800',
-              color: '#fff',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              flexShrink: 0,
-            }}
-          >
-            In Development
-          </span>
+      <div style={{
+        maxWidth: '1000px',
+        margin: '0 auto',
+        padding: '2.5rem 1.5rem 5rem'
+      }}>
+        <div style={{ ...cardStyle, marginBottom: '2rem' }}>
+          <h2 style={{ color: '#fff', marginTop: 0 }}>
+            <Calculator size={22} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
+            Calculate Your Transport Cost
+          </h2>
+
+          <form onSubmit={handleCalculate}>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '1.2rem'
+            }}>
+              <label style={{ color: '#ddd', fontWeight: 600 }}>
+                <MapPin size={16} style={{ verticalAlign: 'middle' }} /> Starting Point
+                <input
+                  style={inputStyle}
+                  value={origin}
+                  onChange={(e) => setOrigin(e.target.value)}
+                  placeholder="e.g. Dhaka"
+                  required
+                />
+              </label>
+
+              <label style={{ color: '#ddd', fontWeight: 600 }}>
+                <MapPin size={16} style={{ verticalAlign: 'middle' }} /> Destination
+                <input
+                  style={inputStyle}
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value)}
+                  placeholder="e.g. Cox's Bazar"
+                  required
+                />
+              </label>
+
+              <label style={{ color: '#ddd', fontWeight: 600 }}>
+                Distance (KM)
+                <input
+                  style={inputStyle}
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={distanceKm}
+                  onChange={(e) => setDistanceKm(e.target.value)}
+                  placeholder="e.g. 150"
+                  required
+                />
+              </label>
+
+              <label style={{ color: '#ddd', fontWeight: 600 }}>
+                <Users size={16} style={{ verticalAlign: 'middle' }} /> Number of Passengers
+                <input
+                  style={inputStyle}
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={passengers}
+                  onChange={(e) => setPassengers(e.target.value)}
+                  required
+                />
+              </label>
+
+              <label style={{ color: '#ddd', fontWeight: 600 }}>
+                Your Budget (BDT, optional)
+                <input
+                  style={inputStyle}
+                  type="number"
+                  min="0"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  placeholder="e.g. 5000"
+                />
+              </label>
+            </div>
+
+            {error && (
+              <p style={{ color: '#ff7777', marginTop: '1rem' }}>{error}</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                marginTop: '1.5rem',
+                padding: '0.9rem 1.6rem',
+                border: 'none',
+                borderRadius: '10px',
+                background: '#f59e0b',
+                color: '#111',
+                fontWeight: 800,
+                fontSize: '1rem',
+                cursor: loading ? 'wait' : 'pointer'
+              }}
+            >
+              {loading ? 'Calculating...' : 'Calculate Transport Cost'}
+            </button>
+          </form>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '2rem',
-            alignItems: 'start',
-          }}
-        >
+        {results && (
           <div>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.4rem', fontWeight: '700', color: '#fff', fontFamily: 'var(--font-heading)' }}>
-              About This Service
-            </h2>
-            <p style={{ margin: 0, fontSize: '0.97rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.75 }}>
-              {service.description}
+            <h2 style={{ color: '#fff' }}>Estimated Transport Options</h2>
+
+            <p style={{ color: 'rgba(255,255,255,0.65)' }}>
+              {results.route.origin} to {results.route.destination}
+              {' | '}{results.passengers} passengers
+              {' | '}{results.route.distanceKm} KM
+            </p>
+
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '1rem'
+            }}>
+              {results.estimates.map((option) => {
+                const recommended =
+                  option.type === results.recommendation.type;
+
+                return (
+                  <div
+                    key={option.type}
+                    style={{
+                      ...cardStyle,
+                      border: recommended
+                        ? '2px solid #f59e0b'
+                        : '1px solid rgba(255,255,255,0.1)'
+                    }}
+                  >
+                    {recommended && (
+                      <p style={{ color: '#f59e0b', fontWeight: 800 }}>
+                        Recommended Option
+                      </p>
+                    )}
+
+                    <h3 style={{ color: '#fff' }}>
+                      {option.type === 'bus' ? <Bus size={20} /> :
+                       option.type === 'car' ? <Car size={20} /> :
+                       <LifeBuoy size={20} />}
+                      {' '}{option.vehicle}
+                    </h3>
+
+                    <h2 style={{ color: '#f59e0b' }}>
+                      ৳{option.totalCost.toLocaleString('en-BD')}
+                    </h2>
+
+                    <p style={{ color: '#ccc' }}>
+                      Per person: ৳{option.costPerPerson.toLocaleString('en-BD')}
+                    </p>
+
+                    <p style={{ color: '#ccc' }}>
+                      Capacity: {option.capacity} passengers
+                    </p>
+
+                    {option.withinBudget !== null && (
+                      <p style={{
+                        color: option.withinBudget ? '#4ade80' : '#ff7777'
+                      }}>
+                        {option.withinBudget ? 'Within your budget' : 'Over your budget'}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <p style={{
+              color: '#fbbf24',
+              fontSize: '0.85rem',
+              marginTop: '1.5rem'
+            }}>
+              Note: These are sample estimated fares, not live transport prices.
+              Actual fares may vary.
             </p>
           </div>
-          <div
-            style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: '16px',
-              padding: '1.5rem',
-            }}
-          >
-            <h3 style={{ margin: '0 0 1.1rem', fontSize: '0.95rem', fontWeight: '700', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-              What to Expect
-            </h3>
-            <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {service.highlights.map((h) => (
-                <li key={h} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                  <CheckCircle size={16} color={service.accentColor} style={{ flexShrink: 0 }} />
-                  <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.65)', fontWeight: '500' }}>{h}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <div style={{ marginTop: '3rem', display: 'flex', justifyContent: 'center' }}>
-          <Link
-            to="/dashboard"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.75rem 1.75rem',
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(255,255,255,0.12)',
-              borderRadius: '12px',
-              color: 'rgba(255,255,255,0.75)',
-              textDecoration: 'none',
-              fontWeight: '600',
-              fontSize: '0.9rem',
-            }}
-          >
-            <ArrowLeft size={16} />
-            Back to Dashboard
-          </Link>
-        </div>
+        )}
       </div>
     </div>
   );
