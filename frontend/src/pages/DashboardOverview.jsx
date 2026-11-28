@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { CloudSun, Compass, Map, LifeBuoy, ArrowRight, ChevronRight } from 'lucide-react';
+import { Heart, CloudSun, Compass, Map, LifeBuoy, ArrowRight, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { SERVICES } from '../config/services';
+import { fetchFavourites } from '../features/feature1/favourites/services/favouritesApi';
 
-const iconMap = { CloudSun, Compass, Map, LifeBuoy };
+const iconMap = { Heart, CloudSun, Compass, Map, LifeBuoy };
 
 const ServiceCard = ({ service }) => {
   const [hovered, setHovered] = useState(false);
@@ -116,6 +117,13 @@ const ServiceCard = ({ service }) => {
 export const DashboardOverview = () => {
   const { user } = useAuth();
   const firstName = user?.name?.split(' ')[0] || 'Explorer';
+  const [savedCount, setSavedCount] = useState(null);
+
+  useEffect(() => {
+    fetchFavourites()
+      .then((res) => setSavedCount(res?.total ?? (Array.isArray(res?.data) ? res.data.length : 0)))
+      .catch(() => setSavedCount(0));
+  }, []);
 
   return (
     <div style={{ minHeight: '100%' }}>
@@ -231,29 +239,38 @@ export const DashboardOverview = () => {
           </p>
 
           {/* Quick Stats */}
-          <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
             {[
-              { value: '4', label: 'Services' },
+              { value: '21+', label: 'Locations' },
+              { value: savedCount !== null ? String(savedCount) : '–', label: 'Saved Places', to: '/dashboard/feature1/favourites' },
               { value: '24/7', label: 'Assistance' },
-              { value: '100+', label: 'Beaches' },
-            ].map((stat) => (
-              <div key={stat.label} style={{ textAlign: 'center' }}>
-                <div
-                  style={{
-                    fontSize: '1.6rem',
-                    fontWeight: '800',
-                    color: '#38bdf8',
-                    fontFamily: 'var(--font-heading)',
-                    lineHeight: 1,
-                  }}
-                >
-                  {stat.value}
+            ].map((stat) => {
+              const content = (
+                <div style={{ textAlign: 'center' }}>
+                  <div
+                    style={{
+                      fontSize: '1.6rem',
+                      fontWeight: '800',
+                      color: '#38bdf8',
+                      fontFamily: 'var(--font-heading)',
+                      lineHeight: 1,
+                    }}
+                  >
+                    {stat.value}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)', marginTop: '0.2rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    {stat.label}
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)', marginTop: '0.2rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  {stat.label}
-                </div>
-              </div>
-            ))}
+              );
+              return stat.to ? (
+                <Link key={stat.label} to={stat.to} style={{ textDecoration: 'none' }}>
+                  {content}
+                </Link>
+              ) : (
+                <div key={stat.label}>{content}</div>
+              );
+            })}
           </div>
         </div>
       </div>

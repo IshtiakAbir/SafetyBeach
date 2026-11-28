@@ -1,5 +1,5 @@
 import React from 'react';
-import { Waves, Github, Heart } from 'lucide-react';
+import { Waves } from 'lucide-react';
 
 export const Footer = () => {
   return (
@@ -45,14 +45,14 @@ export const Footer = () => {
                 SafetyBeach
               </p>
               <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-                CSE471 Collaborative MERN Web Application
+                Beach Safety & Travel Assistance
               </p>
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
             <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>
-              Built for CSE471 • Team Size: 4 Members
+              Your Trusted Coastal Travel Companion
             </span>
           </div>
         </div>
@@ -62,16 +62,18 @@ export const Footer = () => {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
             paddingTop: '1.25rem',
             fontSize: '0.78rem',
             color: 'var(--text-dim)'
           }}
         >
           <p style={{ margin: 0 }}>
-            © {new Date().getFullYear()} SafetyBeach Platform. All rights reserved.
+            © {new Date().getFullYear()} SafetyBeach. All rights reserved.
           </p>
           <p style={{ margin: 0 }}>
-            Universal MERN Foundation with Isolated Feature Workspaces
+            Explore safely. Travel smarter.
           </p>
         </div>
       </div>

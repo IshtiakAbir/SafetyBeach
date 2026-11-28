@@ -7,13 +7,14 @@ import {
   LifeBuoy,
   ArrowRight,
   Sparkles,
-  Users,
-  CheckCircle,
-  FileCode2,
-  Lock
+  Heart,
+  Map
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import { SERVICES } from '../config/services';
+
+const iconMap = { Heart, Compass, Map, LifeBuoy };
 
 export const LandingPage = () => {
   return (
@@ -44,7 +45,7 @@ export const LandingPage = () => {
             }}
           >
             <Sparkles size={16} />
-            CSE471 Collaborative MERN Web Application
+            Your Coastal Travel & Beach Safety Companion
           </div>
 
           <h1
@@ -73,14 +74,13 @@ export const LandingPage = () => {
             style={{
               fontSize: 'clamp(1rem, 2vw, 1.25rem)',
               color: 'var(--text-secondary)',
-              maxWidth: '720px',
+              maxWidth: '700px',
               margin: '0 auto 2.5rem auto',
               lineHeight: 1.6
             }}
           >
-            SafetyBeach empowers travelers, surfers, and tourists with coastal safety awareness,
-            real-time surf alerts, and trip planning. Built with a shared, scalable MERN foundation
-            designed for seamless 4-member team collaboration.
+            Discover breathtaking beaches, top-rated hotels, local restaurants, and must-visit attractions.
+            Save your favourite places, plan unforgettable trips, and travel with confidence.
           </p>
 
           <div
@@ -98,99 +98,91 @@ export const LandingPage = () => {
             </Link>
             <Link to="/login">
               <Button size="lg" variant="secondary">
-                Member Sign In
+                Sign In
               </Button>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Architecture Highlights Section */}
+      {/* Why Travelers Love SafetyBeach */}
       <section style={{ padding: '3.5rem 0', background: 'rgba(16, 29, 46, 0.5)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
             <h2 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>
-              Universal MERN Architecture
+              Everything You Need by the Shore
             </h2>
             <p style={{ color: 'var(--text-muted)', maxWidth: '600px', margin: '0 auto' }}>
-              One unified backend, one centralized database, and four independent development branches.
+              Designed for tourists, families, and surfers looking for safer and smarter coastal adventures.
             </p>
           </div>
 
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
               gap: '1.5rem'
             }}
           >
             <Card
-              title="Centralized Security"
-              icon={Lock}
-              subtitle="JWT with HttpOnly Cookies"
-              badge="Common Core"
-              badgeType="success"
+              title="Curated Coastal Places"
+              icon={Compass}
+              subtitle="Beaches, Stays & Dining"
             >
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                Secure bcrypt password hashing, input normalization, and automated cookie session
-                management protecting both dashboard and API routes.
+                Browse verified beaches, hotels, restaurants, and tourist attractions with visitor tips,
+                highlights, and seasonal guidance.
               </p>
             </Card>
 
             <Card
-              title="Shared MongoDB Atlas"
-              icon={Waves}
-              subtitle="cse471_db on Cluster0"
-              badge="Database"
-              badgeType="info"
+              title="Save Your Favourites"
+              icon={Heart}
+              subtitle="Personal Travel Collection"
             >
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                Centralized Mongoose connection connecting all 4 team members to a common database
-                using individual Atlas credentials.
+                Bookmark the spots you love in one click and organize your personal shortlist for quick
+                access anytime.
               </p>
             </Card>
 
             <Card
-              title="Isolated Feature Modules"
-              icon={FileCode2}
-              subtitle="Zero Merge Conflict Design"
-              badge="4 Modules"
-              badgeType="warning"
+              title="Coastal Safety First"
+              icon={ShieldCheck}
+              subtitle="Know Before You Go"
             >
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                Each member develops inside their dedicated folder (feature1 to feature4) with
-                pre-wired routing and backend endpoints.
+                Stay informed about beach conditions, best visiting seasons, and local safety guidance
+                before heading out.
               </p>
             </Card>
 
             <Card
-              title="Collaborative Git Workflow"
-              icon={Users}
-              subtitle="Pull Request Based Integration"
-              badge="GitHub Ready"
-              badgeType="info"
+              title="24/7 Travel Support"
+              icon={LifeBuoy}
+              subtitle="Help Always Within Reach"
             >
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                Structured Git branch system (feature/member-1 to 4) enabling faculty to assess
-                individual contributions through distinct commits and PRs.
+                Access essential local travel guides, emergency contacts, and smart trip planning tools
+                throughout your journey.
               </p>
             </Card>
           </div>
         </div>
       </section>
 
-      {/* Planned Feature Modules Preview */}
+      {/* Explore Our Services */}
       <section style={{ padding: '4rem 0' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
             <span className="badge badge-info" style={{ marginBottom: '0.75rem' }}>
-              Roadmap Preview
+              Platform Features
             </span>
             <h2 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>
-              Assigned Team Feature Modules
+              Explore Our Services
             </h2>
             <p style={{ color: 'var(--text-muted)', maxWidth: '650px', margin: '0 auto' }}>
-              Four independent workspaces ready for team members to plug in their assigned CSE471 functionalities.
+              Sign in to unlock personalized beach discovery, saved collections, trip planning, and travel assistance.
             </p>
           </div>
 
@@ -201,89 +193,42 @@ export const LandingPage = () => {
               gap: '1.25rem'
             }}
           >
-            <div
-              style={{
-                background: 'var(--surface-card)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '1.5rem',
-                borderTop: '4px solid #0284c7'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <span style={{ fontWeight: '700', color: 'var(--primary-glow)' }}>Module 01</span>
-                <span className="badge badge-info">Member 1</span>
-              </div>
-              <h3 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Team Leader Workspace</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                Branch: <code>feature/member-1</code><br />
-                Route: <code>/dashboard/feature1</code><br />
-                API: <code>/api/feature1</code>
-              </p>
-            </div>
-
-            <div
-              style={{
-                background: 'var(--surface-card)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '1.5rem',
-                borderTop: '4px solid #06b6d4'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <span style={{ fontWeight: '700', color: '#06b6d4' }}>Module 02</span>
-                <span className="badge badge-info">Member 2</span>
-              </div>
-              <h3 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Member 2 Workspace</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                Branch: <code>feature/member-2</code><br />
-                Route: <code>/dashboard/feature2</code><br />
-                API: <code>/api/feature2</code>
-              </p>
-            </div>
-
-            <div
-              style={{
-                background: 'var(--surface-card)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '1.5rem',
-                borderTop: '4px solid #10b981'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <span style={{ fontWeight: '700', color: '#34d399' }}>Module 03</span>
-                <span className="badge badge-info">Member 3</span>
-              </div>
-              <h3 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Member 3 Workspace</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                Branch: <code>feature/member-3</code><br />
-                Route: <code>/dashboard/feature3</code><br />
-                API: <code>/api/feature3</code>
-              </p>
-            </div>
-
-            <div
-              style={{
-                background: 'var(--surface-card)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: 'var(--radius-lg)',
-                padding: '1.5rem',
-                borderTop: '4px solid #f59e0b'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <span style={{ fontWeight: '700', color: '#fbbf24' }}>Module 04</span>
-                <span className="badge badge-info">Member 4</span>
-              </div>
-              <h3 style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Member 4 Workspace</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                Branch: <code>feature/member-4</code><br />
-                Route: <code>/dashboard/feature4</code><br />
-                API: <code>/api/feature4</code>
-              </p>
-            </div>
+            {SERVICES.map((svc) => {
+              const Icon = iconMap[svc.icon] || Waves;
+              return (
+                <div
+                  key={svc.id}
+                  style={{
+                    background: 'var(--surface-card)',
+                    border: '1px solid var(--glass-border)',
+                    borderRadius: 'var(--radius-lg)',
+                    padding: '1.5rem',
+                    borderTop: `4px solid ${svc.accentColor}`
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div
+                      style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        background: `${svc.accentColor}22`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: svc.accentColor
+                      }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <h3 style={{ fontSize: '1.08rem', margin: 0 }}>{svc.title}</h3>
+                  </div>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
+                    {svc.description}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
