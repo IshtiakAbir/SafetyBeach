@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import {
   Waves,
+  Heart,
   CloudSun,
   Compass,
   Map,
@@ -15,7 +16,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { SERVICES } from '../config/services';
 
-const iconMap = { CloudSun, Compass, Map, LifeBuoy };
+const iconMap = { Heart, CloudSun, Compass, Map, LifeBuoy };
 
 export const DashboardLayout = () => {
   const { user, logout } = useAuth();

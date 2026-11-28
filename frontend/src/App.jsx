@@ -15,7 +15,10 @@ import DashboardOverview from './pages/DashboardOverview';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Feature Modules (Entry points for 4 individual developers)
-import Feature1Entry from './features/feature1';
+import Feature1Layout from './features/feature1';
+import DiscoverPlaces from './features/feature1/favourites/pages/DiscoverPlaces.jsx';
+import LocationDetails from './features/feature1/favourites/pages/LocationDetails.jsx';
+import MyFavourites from './features/feature1/favourites/pages/MyFavourites.jsx';
 import Feature2Entry from './features/feature2';
 import Feature3Entry from './features/feature3';
 import Feature4Entry from './features/feature4';
@@ -42,7 +45,11 @@ export function App() {
             }
           >
             <Route index element={<DashboardOverview />} />
-            <Route path="feature1" element={<Feature1Entry />} />
+            <Route path="feature1" element={<Feature1Layout />}>
+              <Route index element={<DiscoverPlaces />} />
+              <Route path="places/:id" element={<LocationDetails />} />
+              <Route path="favourites" element={<MyFavourites />} />
+            </Route>
             <Route path="feature2" element={<Feature2Entry />} />
             <Route path="feature3" element={<Feature3Entry />} />
             <Route path="feature4" element={<Feature4Entry />} />

@@ -7,23 +7,23 @@
 export const SERVICES = [
   {
     id: 'feature1',
-    title: 'Beach Weather & Safety',
+    title: 'Discover & Save Places',
     description:
-      'Get real-time beach conditions, wave heights, UV index, rip current warnings, and safety flags before you head to the shore.',
-    icon: 'CloudSun',
+      'Explore beaches, hotels, restaurants, and tourist attractions around Cox\'s Bazar. Save your favourites for quick access anytime.',
+    icon: 'Heart',
     route: '/dashboard/feature1',
     image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80',
     heroImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1400&q=85',
-    cta: 'Check Conditions',
+    cta: 'Explore Places',
     accentColor: '#0284c7',
     gradientFrom: 'rgba(2, 132, 199, 0.85)',
     gradientTo: 'rgba(6, 182, 212, 0.6)',
-    tagline: 'Stay safe. Know before you go.',
+    tagline: 'Find beaches, hotels, restaurants & attractions.',
     highlights: [
-      'Real-time wave & tide data',
-      'UV & rip current alerts',
-      'Color-coded safety flags',
-      'Hourly & 7-day forecasts',
+      'Browse 20+ real Cox\'s Bazar locations',
+      'Save favourites for quick access',
+      'Filter by category & search',
+      'Detailed info, gallery & visitor tips',
     ],
   },
   {

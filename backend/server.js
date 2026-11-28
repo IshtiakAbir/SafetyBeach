@@ -13,6 +13,7 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 import connectDB from './config/db.js';
 import authRoutes from './auth/authRoutes.js';
+import locationRoutes from './routes/locationRoutes.js';
 import feature1Routes from './features/feature1/index.js';
 import feature2Routes from './features/feature2/index.js';
 import feature3Routes from './features/feature3/index.js';
@@ -74,6 +75,7 @@ app.get('/api/health', (req, res) => {
 
 // Centralized API Route Registrations
 app.use('/api/auth', authRoutes);
+app.use('/api/locations', locationRoutes);  // Shared location catalogue — reusable by all members
 app.use('/api/feature1', feature1Routes);
 app.use('/api/feature2', feature2Routes);
 app.use('/api/feature3', feature3Routes);
