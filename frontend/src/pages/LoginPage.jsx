@@ -14,7 +14,7 @@ export const LoginPage = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  
+
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -64,7 +64,7 @@ export const LoginPage = () => {
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>Welcome Back</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-            Access the SafetyBeach dashboard & team workspaces
+            Sign in to explore beaches and your saved places
           </p>
         </div>
 

@@ -1,43 +1,36 @@
 import express from 'express';
 import { protect } from '../../middleware/authMiddleware.js';
+import favouriteRoutes from './favourites/routes/favouriteRoutes.js';
 
 const router = express.Router();
 
 /**
- * FEATURE 1 BACKEND API
- * Assigned Developer: Member 1 — Team Leader
- * Git Branch: feature/member-1
- * Folder: backend/features/feature1
- * 
- * Rules:
- * - Implement your controllers, models, and routes inside backend/features/feature1/
- * - To protect private routes, apply the imported 'protect' middleware
- * - Do NOT modify other feature folders or common server.js
+ * FEATURE 1 BACKEND API — Member 1 (Team Leader)
+ *
+ * Implemented sub-features:
+ *   - Favourites: /api/feature1/favourites  (GET, POST, DELETE, status check)
+ *
+ * Future sub-features (not yet implemented):
+ *   - Weather & Safety: /api/feature1/weather
+ *   - Map Navigation:   /api/feature1/navigation
+ *   - Surfing:          /api/feature1/surfing
  */
 
-// Public info endpoint for feature 1
+// Public status endpoint
 router.get('/status', (req, res) => {
   res.json({
     success: true,
     feature: 'feature1',
-    assignedMember: 'Member 1 — Team Leader',
-    gitBranch: 'feature/member-1',
-    status: 'Ready for feature implementation',
-    timestamp: new Date().toISOString()
+    module: 'Favourite Beaches & Tourist Locations',
+    endpoints: {
+      favourites: '/api/feature1/favourites',
+      locations: '/api/locations',
+    },
+    timestamp: new Date().toISOString(),
   });
 });
 
-// Protected example endpoint
-router.get('/data', protect, (req, res) => {
-  res.json({
-    success: true,
-    message: 'Hello from Feature 1 protected endpoint!',
-    user: {
-      id: req.user._id,
-      name: req.user.name
-    },
-    data: []
-  });
-});
+// Mount favourites sub-router
+router.use('/favourites', favouriteRoutes);
 
 export default router;

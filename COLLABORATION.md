@@ -25,7 +25,7 @@ To ensure that each member can work independently without blocking teammates:
 
 | Member | Assigned Branch | Frontend Workspace | Backend Workspace | Pre-registered Route | API Endpoint |
 |---|---|---|---|---|---|
-| **Member 1 (Leader)** | `feature/member-1` | `frontend/src/features/feature1` | `backend/features/feature1` | `/dashboard/feature1` | `/api/feature1` |
+| **Member 1** | `feature/member-1` | `frontend/src/features/feature1` | `backend/features/feature1` | `/dashboard/feature1` | `/api/feature1` |
 | **Member 2** | `feature/member-2` | `frontend/src/features/feature2` | `backend/features/feature2` | `/dashboard/feature2` | `/api/feature2` |
 | **Member 3** | `feature/member-3` | `frontend/src/features/feature3` | `backend/features/feature3` | `/dashboard/feature3` | `/api/feature3` |
 | **Member 4** | `feature/member-4` | `frontend/src/features/feature4` | `backend/features/feature4` | `/dashboard/feature4` | `/api/feature4` |
@@ -173,10 +173,10 @@ git push -u origin feature/member-X
    - What functionality was implemented?
    - How was it tested?
    - Screenshots or API responses.
-5. Request review from the Team Leader (Member 1).
+5. Request review from Member 1.
 
 ### Step 6.3 — Review and Merge
-- At least one teammate or the Team Leader must review the code.
+- At least one teammate or Member 1 must review the code.
 - Ensure that the feature does not break common foundation components.
 - Click **Merge pull request** (or Squash and merge).
 
@@ -236,7 +236,7 @@ If Git reports a conflict during `git merge main`:
 ## 9. Important Team Rules
 
 1. **Folder Boundary Rule:** Do not edit files in another member's `featureX` folder without their permission.
-2. **Shared Files Rule:** Before modifying `App.jsx`, `server.js`, or `globals.css`, consult the Team Leader.
+2. **Shared Files Rule:** Before modifying `App.jsx`, `server.js`, or `globals.css`, consult Member 1.
 3. **No Credential Leaks:** Never commit `.env` files or API keys. Always verify with `git status` before `git commit`.
 4. **Database Safety:** Do not drop tables or delete other members' test records in `cse471_db`.
 5. **No Direct Pushes to Main:** All code must go through Pull Requests.
