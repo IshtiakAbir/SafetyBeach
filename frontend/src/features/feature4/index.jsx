@@ -3,10 +3,9 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LifeBuoy, ArrowLeft, Calculator, Bus, Car, Users, MapPin } from 'lucide-react';
 import { SERVICES } from '../../config/services';
+import { api } from '../../services/api';
 
 const service = SERVICES.find((s) => s.id === 'feature4');
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
 export const Feature4Entry = () => {
   const [origin, setOrigin] = useState('');
@@ -37,23 +36,13 @@ export const Feature4Entry = () => {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/feature4/estimate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          origin,
-          destination,
-          distanceKm: Number(distanceKm),
-          passengers: Number(passengers),
-          ...(budget !== '' ? { budget: Number(budget) } : {})
-        })
+      const data = await api.post('/feature4/estimate', {
+        origin,
+        destination,
+        distanceKm: Number(distanceKm),
+        passengers: Number(passengers),
+        ...(budget !== '' ? { budget: Number(budget) } : {})
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Could not calculate transport cost.');
-      }
 
       setResults(data);
     } catch (err) {
@@ -277,8 +266,8 @@ export const Feature4Entry = () => {
 
                     <h3 style={{ color: '#fff' }}>
                       {option.type === 'bus' ? <Bus size={20} /> :
-                       option.type === 'car' ? <Car size={20} /> :
-                       <LifeBuoy size={20} />}
+                        option.type === 'car' ? <Car size={20} /> :
+                          <LifeBuoy size={20} />}
                       {' '}{option.vehicle}
                     </h3>
 

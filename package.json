@@ -11,6 +11,7 @@
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
     "start": "cd backend && npm start",
+    "build": "npm run setup:backend && npm run setup:frontend && npm run build:frontend",
     "build:frontend": "cd frontend && npm run build",
     "seed:locations": "cd backend && node --env-file=.env scripts/seedLocations.js"
   },

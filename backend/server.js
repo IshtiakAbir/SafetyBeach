@@ -26,8 +26,11 @@ dotenv.config();
 // Initialize Express app
 const app = express();
 
-// CORS Configuration
-const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+// Trust Render's reverse proxy so secure cookies & protocol headers work properly
+app.set('trust proxy', 1);
+
+// CORS Configuration (strip any accidental trailing slash from CLIENT_URL)
+const allowedOrigin = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
 app.use(
   cors({
     origin: allowedOrigin,
@@ -42,10 +45,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// Database connection readiness check middleware
+// Database connection readiness check middleware (API routes only)
 app.use((req, res, next) => {
-  // Allow health check endpoint regardless of DB state
-  if (req.path === '/api/health') {
+  // Allow health check and non-API static frontend requests regardless of DB state
+  if (req.path === '/api/health' || !req.path.startsWith('/api')) {
     return next();
   }
   // If MongoDB is not connected (readyState !== 1)
@@ -80,6 +83,18 @@ app.use('/api/feature1', feature1Routes);
 app.use('/api/feature2', feature2Routes);
 app.use('/api/feature3', feature3Routes);
 app.use('/api/feature4', feature4Routes);
+
+// Ensure unknown /api/* routes return JSON 404 before the frontend SPA fallback
+app.use('/api', notFound);
+
+// Serve built React frontend in production (single-service architecture)
+if (process.env.NODE_ENV === 'production') {
+  const frontendDistPath = path.resolve(__dirname, '..', 'frontend', 'dist');
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+}
 
 // Error Handling Middlewares
 app.use(notFound);

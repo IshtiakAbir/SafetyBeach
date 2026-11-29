@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { api } from "../../services/api";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
 const BEACHES = ["Cox's Bazar", "Kuakata", "Saint Martin"];
 
 export default function SubscribeForm() {
@@ -29,13 +29,10 @@ export default function SubscribeForm() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/api/feature2/subscribe`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), beaches: locations }),
+      const data = await api.post("/feature2/subscribe", {
+        email: email.trim(),
+        beaches: locations,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Subscription failed");
 
       setMessage(data.message || "Subscribed to live weather alerts!");
       setEmail("");
