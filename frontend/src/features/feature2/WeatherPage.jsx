@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import SubscribeForm from "./SubscribeForm";
+import { api } from "../../services/api";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
 export default function WeatherPage() {
@@ -16,12 +16,10 @@ export default function WeatherPage() {
     if (isManual) setRefreshing(true);
     setError("");
     try {
-      const [wRes, aRes] = await Promise.all([
-        fetch(`${API_BASE}/api/feature2/weather`),
-        fetch(`${API_BASE}/api/feature2/alerts`),
+      const [wJson, aJson] = await Promise.all([
+        api.get("/feature2/weather"),
+        api.get("/feature2/alerts"),
       ]);
-      const wJson = await wRes.json();
-      const aJson = await aRes.json();
 
       setWeather(Array.isArray(wJson.data) ? wJson.data : []);
       setAlerts(Array.isArray(aJson.data) ? aJson.data : []);

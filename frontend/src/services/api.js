@@ -4,7 +4,8 @@
  * Handles HttpOnly cookie credentials, JSON parsing, and unified error reporting.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const DEFAULT_API_URL = import.meta.env.PROD ? '/api' : 'http://localhost:5001/api';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, '');
 
 class ApiError extends Error {
   constructor(message, status, data = null) {
