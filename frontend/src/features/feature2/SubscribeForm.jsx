@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { api } from "../../services/api";
 
+// VITE_API_URL may end in /api (see frontend/.env.example) — strip it because paths below already include /api
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5001").replace(/\/api\/?$/, "");
 const BEACHES = ["Cox's Bazar", "Kuakata", "Saint Martin"];
 
 export default function SubscribeForm() {
@@ -29,10 +30,13 @@ export default function SubscribeForm() {
 
     setSubmitting(true);
     try {
-      const data = await api.post("/feature2/subscribe", {
-        email: email.trim(),
-        beaches: locations,
+      const res = await fetch(`${API_BASE}/api/feature2/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), beaches: locations }),
       });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Subscription failed");
 
       setMessage(data.message || "Subscribed to live weather alerts!");
       setEmail("");
