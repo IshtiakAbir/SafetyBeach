@@ -1,6 +1,19 @@
 import jwt from 'jsonwebtoken';
 
 /**
+ * Build consistent HttpOnly cookie options for auth tokens.
+ * Single-service same-origin architecture allows SameSite=Lax in production and localhost dev.
+ */
+const getCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProduction, // HTTPS in production
+    sameSite: 'lax', // Strong CSRF protection for same-origin production & localhost dev
+  };
+};
+
+/**
  * Generate JWT token and attach it as a secure HttpOnly cookie
  */
 export const generateToken = (res, userId) => {
@@ -8,18 +21,14 @@ export const generateToken = (res, userId) => {
   if (!secret) {
     throw new Error('JWT_SECRET environment variable is not configured.');
   }
-  
+
   const token = jwt.sign({ id: userId }, secret, {
     expiresIn: '7d'
   });
 
-  const isProduction = process.env.NODE_ENV === 'production';
-
   // HttpOnly Cookie prevents XSS attacks from reading auth tokens
   res.cookie('token', token, {
-    httpOnly: true,
-    secure: isProduction, // HTTPS in production
-    sameSite: isProduction ? 'strict' : 'lax', // Lax for localhost dev
+    ...getCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
   });
 
@@ -30,11 +39,8 @@ export const generateToken = (res, userId) => {
  * Clear authentication cookie
  */
 export const clearToken = (res) => {
-  const isProduction = process.env.NODE_ENV === 'production';
   res.cookie('token', '', {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'strict' : 'lax',
+    ...getCookieOptions(),
     expires: new Date(0)
   });
 };
