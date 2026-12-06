@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 
 const incidentReportSchema = new mongoose.Schema({
   user: {
@@ -42,7 +42,7 @@ const incidentReportSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true,
-  collection: 'incidentreports'
+  collection: 'f4_traveller_incident_reports'
 });
 
 const IncidentReport = mongoose.models.IncidentReport ||

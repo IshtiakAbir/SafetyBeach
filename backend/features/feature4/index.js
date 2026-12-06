@@ -2,6 +2,7 @@ import express from 'express';
 import { protect } from '../../middleware/authMiddleware.js';
 import Complaint from '../../models/Complaint.js';
 import IncidentReport from '../../models/IncidentReport.js';
+import TransportEstimate from '../../models/TransportEstimate.js';
 
 const router = express.Router();
 
@@ -51,7 +52,7 @@ router.get('/data', protect, (req, res) => {
 });
 
 // MODULE 1: Transport cost estimation with ML integration
-router.post('/estimate', async (req, res) => {
+router.post('/estimate', protect, async (req, res) => {
   try {
     const {
       origin,
@@ -221,8 +222,24 @@ router.post('/estimate', async (req, res) => {
       note = 'Displayed fares use sample rates, not live transport prices.';
     }
 
+    const savedEstimate = await TransportEstimate.create({
+      user: req.user._id,
+      origin: cleanOrigin,
+      destination: cleanDestination,
+      distanceKm: distance,
+      passengers: passengerCount,
+      budget: userBudget,
+      busType,
+      estimates,
+      recommendation: recommended,
+      mlPrediction,
+      note
+    });
+
     return res.json({
       success: true,
+      estimateId: savedEstimate._id,
+      savedAt: savedEstimate.createdAt,
       route: {
         origin: cleanOrigin,
         destination: cleanDestination,
@@ -237,6 +254,22 @@ router.post('/estimate', async (req, res) => {
     });
   } catch (error) {
     return handleError(res, error, 'Could not calculate transport cost.');
+  }
+});
+// MODULE 1: Retrieve logged-in user's saved transport estimates
+router.get('/estimates/mine', protect, async (req, res) => {
+  try {
+    const estimates = await TransportEstimate.find({
+      user: req.user._id
+    }).sort({ createdAt: -1 }).limit(50);
+
+    return res.json({
+      success: true,
+      count: estimates.length,
+      estimates
+    });
+  } catch (error) {
+    return handleError(res, error, 'Could not load saved transport estimates.');
   }
 });
 // MODULE 2: Traveller submits a complaint

@@ -1,4 +1,4 @@
-﻿
+
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -78,6 +78,7 @@ export const Feature4Entry = ({ module = 'module1' }) => {
   const [passengers, setPassengers] = useState('1');
   const [budget, setBudget] = useState('');
   const [transportResults, setTransportResults] = useState(null);
+  const [transportHistory, setTransportHistory] = useState([]);
 
   // Complaint form
   const [complaint, setComplaint] = useState({
@@ -143,8 +144,26 @@ export const Feature4Entry = ({ module = 'module1' }) => {
     }
   };
 
+  const loadTransportHistory = async () => {
+    if (!isAuthenticated) {
+      setTransportHistory([]);
+      return;
+    }
+
+    try {
+      const data = await api.get('/feature4/estimates/mine');
+      setTransportHistory(data.estimates || []);
+    } catch (err) {
+      setError(err.message || 'Could not load transport history.');
+    }
+  };
+
   useEffect(() => {
-    if (!isModule1) loadReports();
+    if (isModule1) {
+      loadTransportHistory();
+    } else {
+      loadReports();
+    }
   }, [isAuthenticated, isAdmin, isModule1]);
 
   const submitComplaint = async (e) => {
@@ -615,11 +634,11 @@ export const Feature4Entry = ({ module = 'module1' }) => {
                         </h3>
 
                         <h2 style={{ color: '#f59e0b' }}>
-                          à§³{option.totalCost.toLocaleString('en-BD')}
+                          {'\u09F3'}{option.totalCost.toLocaleString('en-BD')}
                         </h2>
 
                         <p style={{ color: '#ccc' }}>
-                          Per person: à§³{option.costPerPerson.toLocaleString('en-BD')}
+                          Per person: {'\u09F3'}{option.costPerPerson.toLocaleString('en-BD')}
                         </p>
 
                         <p style={{ color: '#ccc' }}>
@@ -645,6 +664,33 @@ export const Feature4Entry = ({ module = 'module1' }) => {
                 </p>
               </div>
             )}
+            <div style={{ marginTop: '28px', borderTop: '1px solid #ffffff22', paddingTop: '20px' }}>
+              <h3 style={{ color: '#fff' }}>
+                <History size={18} /> Saved Transport History
+              </h3>
+              {!isAuthenticated ? (
+                <p style={{ color: '#aaa' }}>Please log in to save and view estimates.</p>
+              ) : transportHistory.length === 0 ? (
+                <p style={{ color: '#aaa' }}>No saved transport estimates yet.</p>
+              ) : (
+                <div style={{ display: 'grid', gap: '12px' }}>
+                  {transportHistory.map((item) => (
+                    <div key={item._id} style={{ ...cardStyle, border: '1px solid #ffffff22' }}>
+                      <h4 style={{ color: '#fff' }}>{item.origin} to {item.destination}</h4>
+                      <p style={{ color: '#ccc' }}>{item.distanceKm} KM | {item.passengers} passengers</p>
+                      <p style={{ color: '#aaa', fontSize: '13px' }}>
+                        Saved: {new Date(item.createdAt).toLocaleString()}
+                      </p>
+                      {(item.estimates || []).map((option, index) => (
+                        <p key={option.type || index} style={{ color: '#f59e0b' }}>
+                          {option.vehicle || option.type}: {'\u09F3'}{Number(option.totalCost || 0).toLocaleString('en-BD')}
+                        </p>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -864,4 +910,3 @@ export const Feature4Entry = ({ module = 'module1' }) => {
 };
 
 export default Feature4Entry;
-
