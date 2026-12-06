@@ -6,6 +6,27 @@
 
 export const SERVICES = [
   {
+    id: 'feature1-weather-safety',
+    title: 'Weather & Marine Safety',
+    description: 'Explore current weather, wave conditions, ocean currents and activity recommendations before visiting the beach.',
+    route: '/dashboard/feature1/weather-safety',
+    icon: 'CloudSun',
+    image: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=800&q=80',
+    heroImage: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=1400&q=85',
+    accentColor: '#0284c7',
+    gradientFrom: 'rgba(2, 132, 199, 0.85)',
+    gradientTo: 'rgba(6, 182, 212, 0.6)',
+    tagline: 'Explore coastal weather and marine conditions.',
+    cta: 'Check Conditions',
+    highlights: [
+      'Current weather conditions',
+      'Marine and wave forecasts',
+      'Ocean current information',
+      'Activity safety recommendations'
+    ]
+  },
+
+  {
     id: 'feature1',
     title: 'Discover & Save Places',
     description:
