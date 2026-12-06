@@ -11,6 +11,7 @@ import {
   Waves,
   ClipboardCheck,
   AlertTriangle,
+  Route,
 } from 'lucide-react';
 import { SERVICES } from '../../config/services';
 import { useAuth } from '../../auth/AuthContext';
@@ -21,6 +22,7 @@ import SafetyGuideCard, { buildTipKey } from './components/SafetyGuideCard';
 import GuideDetailModal from './components/GuideDetailModal';
 import EmergencyContactsPanel from './components/EmergencyContactsPanel';
 import CreateGuideModal from './components/CreateGuideModal';
+import TravelCalculatorPanel from './components/TravelCalculatorPanel';
 import {
   fetchSafetyGuides,
   fetchEmergencyContacts,
@@ -43,6 +45,7 @@ const CATEGORY_TABS = [
 export const Feature3Entry = () => {
   const { user } = useAuth();
   const [imgError, setImgError] = useState(false);
+  const [activeModule, setActiveModule] = useState('calculator'); // 'calculator' | 'safety'
 
   const [guides, setGuides] = useState([]);
   const [contacts, setContacts] = useState([]);
@@ -117,7 +120,6 @@ export const Feature3Entry = () => {
         setCompletedTips(res.completedTips);
       }
     } catch {
-      // Revert on failure
       setCompletedTips(completedTips);
       setError('Could not save checklist progress. Please check your connection.');
     }
@@ -146,8 +148,11 @@ export const Feature3Entry = () => {
   };
 
   const scrollToEmergency = () => {
-    const el = document.getElementById('emergency-contacts');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setActiveModule('safety');
+    setTimeout(() => {
+      const el = document.getElementById('emergency-contacts');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
   };
 
   const readinessPct =
@@ -156,11 +161,11 @@ export const Feature3Entry = () => {
   return (
     <div style={{ minHeight: '100%' }}>
       {/* ─── Hero ─── */}
-      <div style={{ position: 'relative', minHeight: '360px', overflow: 'hidden', display: 'flex', alignItems: 'flex-end' }}>
+      <div style={{ position: 'relative', minHeight: '340px', overflow: 'hidden', display: 'flex', alignItems: 'flex-end' }}>
         {!imgError ? (
           <img
             src={service?.heroImage}
-            alt="Beach Safety Guide"
+            alt="Beach Safety & Travel Calculator"
             loading="eager"
             onError={() => setImgError(true)}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 45%' }}
@@ -208,7 +213,7 @@ export const Feature3Entry = () => {
             width: '100%',
             maxWidth: '1280px',
             margin: '0 auto',
-            padding: '5rem 2rem 2.25rem',
+            padding: '5rem 2rem 2rem',
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'space-between',
@@ -234,200 +239,270 @@ export const Feature3Entry = () => {
                 marginBottom: '0.85rem',
               }}
             >
-              <LifeBuoy size={14} />
-              Beach Safety Guide
+              {activeModule === 'calculator' ? <Route size={14} /> : <LifeBuoy size={14} />}
+              {activeModule === 'calculator'
+                ? 'Travel Distance & Journey Time Calculator'
+                : 'Beach Safety Guide'}
             </div>
             <h1
               style={{
                 margin: '0 0 0.5rem',
-                fontSize: 'clamp(1.9rem, 4.2vw, 3rem)',
+                fontSize: 'clamp(1.8rem, 4vw, 2.8rem)',
                 fontWeight: '800',
                 color: '#fff',
                 fontFamily: 'var(--font-heading)',
               }}
             >
-              Enjoy the Beach, Stay Safe
+              {activeModule === 'calculator'
+                ? 'Plan Coastal Distances & Travel Times'
+                : 'Enjoy the Beach, Stay Safe'}
             </h1>
-            <p style={{ margin: 0, fontSize: '1rem', color: 'rgba(255,255,255,0.72)', maxWidth: '600px', lineHeight: 1.6 }}>
-              Essential emergency response instructions, swimming & rip-current precautions, pre-visit preparation checklist, and 24/7 lifeguard hotlines.
+            <p style={{ margin: 0, fontSize: '0.98rem', color: 'rgba(255,255,255,0.74)', maxWidth: '620px', lineHeight: 1.6 }}>
+              {activeModule === 'calculator'
+                ? 'Calculate estimated distances, journey durations across transport modes, and discover nearby hotels, hospitals, transport hubs, and restaurants.'
+                : 'Essential emergency response instructions, swimming & rip-current precautions, pre-visit preparation checklist, and 24/7 lifeguard hotlines.'}
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <Button variant="danger" icon={PhoneCall} onClick={scrollToEmergency}>
-              Emergency SOS Numbers
-            </Button>
-            <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
-              Add Safety Notice
-            </Button>
+          {/* Module Switcher + Quick Actions */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.75rem' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                background: 'rgba(10, 20, 32, 0.85)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                borderRadius: '14px',
+                padding: '0.3rem',
+                gap: '0.3rem',
+                flexWrap: 'wrap',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setActiveModule('calculator')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.58rem 1rem',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: activeModule === 'calculator' ? 'linear-gradient(135deg, #10b981, #059669)' : 'transparent',
+                  color: activeModule === 'calculator' ? '#fff' : '#cbd5e1',
+                  fontWeight: '700',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Route size={16} />
+                Distance &amp; Time Calculator
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModule('safety')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.58rem 1rem',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: activeModule === 'safety' ? 'linear-gradient(135deg, #0284c7, #06b6d4)' : 'transparent',
+                  color: activeModule === 'safety' ? '#fff' : '#cbd5e1',
+                  fontWeight: '700',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <LifeBuoy size={16} />
+                Safety Guide &amp; Hotlines
+              </button>
+            </div>
+
+            {activeModule === 'safety' && (
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                <Button variant="danger" size="sm" icon={PhoneCall} onClick={scrollToEmergency}>
+                  Emergency SOS Numbers
+                </Button>
+                <Button variant="primary" size="sm" icon={Plus} onClick={() => setShowCreateModal(true)}>
+                  Add Safety Notice
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* ─── Main Body ─── */}
       <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '1.5rem 2rem 5rem' }}>
-        <Alert type="danger" message={error} onClose={() => setError('')} />
-        <Alert type="success" message={notice} onClose={() => setNotice('')} />
+        {activeModule === 'calculator' ? (
+          <TravelCalculatorPanel />
+        ) : (
+          <>
+            <Alert type="danger" message={error} onClose={() => setError('')} />
+            <Alert type="success" message={notice} onClose={() => setNotice('')} />
 
-        {/* Pre-Visit Readiness Summary Bar */}
-        {preVisitStats.total > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '1rem',
-              padding: '1.15rem 1.5rem',
-              borderRadius: '16px',
-              background: 'rgba(16, 185, 129, 0.1)',
-              border: '1px solid rgba(16, 185, 129, 0.28)',
-              marginBottom: '2rem',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-              <CheckCircle2 size={24} color="#10b981" style={{ flexShrink: 0 }} />
-              <div>
-                <p style={{ margin: 0, fontWeight: '700', color: '#fff', fontSize: '0.98rem' }}>
-                  Pre-Visit Safety Readiness: {preVisitStats.done} of {preVisitStats.total} tips completed ({readinessPct}%)
-                </p>
-                <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                  Click items inside “Before You Visit the Beach” to track your checklist — saved to your account.
-                </p>
-              </div>
-            </div>
-            <div style={{ width: '180px', height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
+            {/* Pre-Visit Readiness Summary Bar */}
+            {preVisitStats.total > 0 && (
               <div
                 style={{
-                  width: `${readinessPct}%`,
-                  height: '100%',
-                  background: 'linear-gradient(90deg, #10b981, #38bdf8)',
-                  transition: 'width 0.3s ease',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '1rem',
+                  padding: '1.15rem 1.5rem',
+                  borderRadius: '16px',
+                  background: 'rgba(16, 185, 129, 0.1)',
+                  border: '1px solid rgba(16, 185, 129, 0.28)',
+                  marginBottom: '2rem',
                 }}
-              />
-            </div>
-          </div>
-        )}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                  <CheckCircle2 size={24} color="#10b981" style={{ flexShrink: 0 }} />
+                  <div>
+                    <p style={{ margin: 0, fontWeight: '700', color: '#fff', fontSize: '0.98rem' }}>
+                      Pre-Visit Safety Readiness: {preVisitStats.done} of {preVisitStats.total} tips completed ({readinessPct}%)
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                      Click items inside “Before You Visit the Beach” to track your checklist — saved to your account.
+                    </p>
+                  </div>
+                </div>
+                <div style={{ width: '180px', height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      width: `${readinessPct}%`,
+                      height: '100%',
+                      background: 'linear-gradient(90deg, #10b981, #38bdf8)',
+                      transition: 'width 0.3s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
-        {/* Filter & Search Bar */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '1rem',
-            marginBottom: '2rem',
-          }}
-        >
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {CATEGORY_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeCategory === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveCategory(tab.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    padding: '0.52rem 1rem',
-                    borderRadius: '999px',
-                    border: active ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid rgba(255,255,255,0.1)',
-                    background: active ? 'rgba(2, 132, 199, 0.25)' : 'rgba(255,255,255,0.04)',
-                    color: active ? '#38bdf8' : 'var(--text-secondary)',
-                    fontSize: '0.84rem',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <Icon size={15} />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div style={{ position: 'relative', minWidth: '250px', flex: '0 1 320px' }}>
-            <Search
-              size={16}
-              color="var(--text-muted)"
-              style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search safety tips or emergencies..."
+            {/* Filter & Search Bar */}
+            <div
               style={{
-                width: '100%',
-                padding: '0.6rem 0.9rem 0.6rem 2.3rem',
-                background: 'var(--surface-input)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: '12px',
-                color: '#fff',
-                fontSize: '0.88rem',
-                outline: 'none',
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Safety Guides Grid */}
-        {loading ? (
-          <Loader message="Loading beach safety guides from database..." />
-        ) : filteredGuides.length === 0 ? (
-          <div
-            style={{
-              padding: '3rem 1.5rem',
-              textAlign: 'center',
-              background: 'var(--surface-card)',
-              border: '1px solid var(--glass-border)',
-              borderRadius: '20px',
-            }}
-          >
-            <p style={{ margin: '0 0 0.75rem', color: '#fff', fontWeight: '700', fontSize: '1.05rem' }}>
-              No safety guides matched your filter.
-            </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setActiveCategory('all');
-                setSearchTerm('');
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '1rem',
+                marginBottom: '2rem',
               }}
             >
-              Reset Filters
-            </Button>
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-              gap: '1.5rem',
-              alignItems: 'stretch',
-            }}
-          >
-            {filteredGuides.map((guide) => (
-              <SafetyGuideCard
-                key={guide.id}
-                guide={guide}
-                onSelectGuide={setSelectedGuide}
-                onDeleteGuide={handleDeleteGuide}
-                completedTips={completedTips}
-                onToggleTip={handleToggleTip}
-                currentUserId={user?.id || user?._id}
-              />
-            ))}
-          </div>
-        )}
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {CATEGORY_TABS.map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeCategory === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveCategory(tab.id)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        padding: '0.52rem 1rem',
+                        borderRadius: '999px',
+                        border: active ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid rgba(255,255,255,0.1)',
+                        background: active ? 'rgba(2, 132, 199, 0.25)' : 'rgba(255,255,255,0.04)',
+                        color: active ? '#38bdf8' : 'var(--text-secondary)',
+                        fontSize: '0.84rem',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      <Icon size={15} />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-        {/* Emergency Contacts Section */}
-        <EmergencyContactsPanel contacts={contacts} />
+              <div style={{ position: 'relative', minWidth: '250px', flex: '0 1 320px' }}>
+                <Search
+                  size={16}
+                  color="var(--text-muted)"
+                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search safety tips or emergencies..."
+                  style={{
+                    width: '100%',
+                    padding: '0.6rem 0.9rem 0.6rem 2.3rem',
+                    background: 'var(--surface-input)',
+                    border: '1px solid var(--glass-border)',
+                    borderRadius: '12px',
+                    color: '#fff',
+                    fontSize: '0.88rem',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Safety Guides Grid */}
+            {loading ? (
+              <Loader message="Loading beach safety guides from database..." />
+            ) : filteredGuides.length === 0 ? (
+              <div
+                style={{
+                  padding: '3rem 1.5rem',
+                  textAlign: 'center',
+                  background: 'var(--surface-card)',
+                  border: '1px solid var(--glass-border)',
+                  borderRadius: '20px',
+                }}
+              >
+                <p style={{ margin: '0 0 0.75rem', color: '#fff', fontWeight: '700', fontSize: '1.05rem' }}>
+                  No safety guides matched your filter.
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setActiveCategory('all');
+                    setSearchTerm('');
+                  }}
+                >
+                  Reset Filters
+                </Button>
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+                  gap: '1.5rem',
+                  alignItems: 'stretch',
+                }}
+              >
+                {filteredGuides.map((guide) => (
+                  <SafetyGuideCard
+                    key={guide.id}
+                    guide={guide}
+                    onSelectGuide={setSelectedGuide}
+                    onDeleteGuide={handleDeleteGuide}
+                    completedTips={completedTips}
+                    onToggleTip={handleToggleTip}
+                    currentUserId={user?.id || user?._id}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Emergency Contacts Section */}
+            <EmergencyContactsPanel contacts={contacts} />
+          </>
+        )}
       </div>
 
       {/* Modals */}
