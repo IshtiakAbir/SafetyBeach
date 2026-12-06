@@ -1,0 +1,8 @@
+origin,destination,distance_km,bus_type,operator,seats,actual_fare,source_url,verified_date,fare_status
+Dhaka,Sylhet,257.0,Non-AC,Hanif Enterprise,,790,https://bdtickets.com/travel/search/bus/dhaka-to-sylhet,2026-11-29,operator_listed
+Dhaka,Cox's Bazar,390.0,AC Business,Hanif Enterprise,33.0,2100,https://bdtickets.com/travel/search/bus/dhaka-to-coxs-bazar,2026-11-29,booking_listing
+Dhaka,Cox's Bazar,390.0,AC Economy,Hanif Enterprise,18.0,1500,https://bdtickets.com/travel/search/bus/dhaka-to-coxs-bazar,2026-11-29,booking_listing
+Dhaka,Cox's Bazar,390.0,Non-AC,Shyamoli NR Travels,24.0,1200,https://bdtickets.com/travel/search/bus/dhaka-to-coxs-bazar,2026-11-29,booking_listing
+Dhaka,Cox's Bazar,390.0,Non-AC,AlMizan,33.0,1100,https://bdtickets.com/travel/search/bus/dhaka-to-coxs-bazar,2026-11-29,booking_listing
+Dhaka,Cox's Bazar,390.0,AC Sleeper,Euro Coach,16.0,2200,https://bdtickets.com/travel/search/bus/dhaka-to-coxs-bazar,2026-11-29,booking_listing
+Dhaka,Cox's Bazar,390.0,AC Sleeper,Saintmartin Square,26.0,2000,https://bdtickets.com/travel/search/bus/dhaka-to-coxs-bazar,2026-11-29,booking_listing

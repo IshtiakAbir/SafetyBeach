@@ -1,5 +1,4 @@
-import mongoose from 'express';
-import mongoosePackage from 'mongoose';
+﻿import mongoosePackage from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 const { Schema, model } = mongoosePackage;
