@@ -49,3 +49,15 @@ coverage/
 # Temporary files
 tmp/
 temp/
+
+# Python virtual environments
+venv/
+.venv/
+backend/ml/venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local temporary files
+.pytest_cache/

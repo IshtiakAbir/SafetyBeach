@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
+
 :root {
   /* Color Palette - SafetyBeach Coastal Dark & Vibrant Azure */
   --bg-dark: #0a1420;
@@ -35,8 +37,8 @@
   --text-dim: #64748b;
 
   /* Typography Fonts */
-  --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Inter', 'Noto Sans Bengali', sans-serif;
+  --font-body: 'Inter', 'Noto Sans Bengali', sans-serif;
 
   /* Layout Spacing */
   --radius-sm: 8px;

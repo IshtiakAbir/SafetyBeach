@@ -52,7 +52,9 @@ export function App() {
             </Route>
             <Route path="feature2" element={<Feature2Entry />} />
             <Route path="feature3" element={<Feature3Entry />} />
-            <Route path="feature4" element={<Feature4Entry />} />
+            <Route path="feature4" element={<Navigate to="/dashboard/feature4/module1" replace />} />
+            <Route path="feature4/module1" element={<Feature4Entry module="module1" />} />
+            <Route path="feature4/module2" element={<Feature4Entry module="module2" />} />
           </Route>
 
           {/* 404 Fallback */}
