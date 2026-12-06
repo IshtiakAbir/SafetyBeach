@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import SubscribeForm from "./SubscribeForm";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001";
+// VITE_API_URL may end in /api (see frontend/.env.example) — strip it because paths below already include /api
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5001").replace(/\/api\/?$/, "");
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
 export default function WeatherPage() {
@@ -41,7 +42,7 @@ export default function WeatherPage() {
   }, [fetchData]);
 
   return (
-    <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "24px 16px", color: "#f8fafc" }}>
+    <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "0", color: "#f8fafc" }}>
       <div
         style={{
           display: "flex",
