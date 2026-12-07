@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 // VITE_API_URL may end in /api (see frontend/.env.example) — strip it because paths below already include /api
-const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5001").replace(/\/api\/?$/, "");
+const DEFAULT_API_BASE = import.meta.env.PROD ? "" : "http://localhost:5001";
+const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).replace(/\/api\/?$/, "");
 const BEACHES = ["Cox's Bazar", "Kuakata", "Saint Martin"];
 
 export default function SubscribeForm() {
