@@ -15,6 +15,7 @@ import DashboardOverview from './pages/DashboardOverview';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Feature Modules (Entry points for 4 individual developers)
+import WeatherSafetyPage from './features/feature1/weatherSafety/WeatherSafetyPage.jsx';
 import Feature1Layout from './features/feature1';
 import DiscoverPlaces from './features/feature1/favourites/pages/DiscoverPlaces.jsx';
 import LocationDetails from './features/feature1/favourites/pages/LocationDetails.jsx';
@@ -49,6 +50,7 @@ export function App() {
               <Route index element={<DiscoverPlaces />} />
               <Route path="places/:id" element={<LocationDetails />} />
               <Route path="favourites" element={<MyFavourites />} />
+              <Route path="weather-safety" element={<WeatherSafetyPage />} />
             </Route>
             <Route path="feature2" element={<Feature2Entry />} />
             <Route path="feature3" element={<Feature3Entry />} />

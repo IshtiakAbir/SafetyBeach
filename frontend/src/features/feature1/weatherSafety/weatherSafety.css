@@ -1,0 +1,373 @@
+.ws-page {
+    max-width: 1240px;
+    margin: auto;
+    padding: 24px;
+    color: #e2e8f0;
+}
+
+.ws-page * {
+    box-sizing: border-box;
+}
+
+.ws-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #94a3b8;
+    text-decoration: none;
+    margin-bottom: 20px;
+}
+
+.ws-hero {
+    padding: 36px;
+    border-radius: 22px;
+    background: linear-gradient(120deg, #12344a, #102038);
+    border: 1px solid #284b63;
+    margin-bottom: 24px;
+}
+
+.ws-eyebrow {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #67e8f9;
+    font-weight: 700;
+}
+
+.ws-hero h1 {
+    font-size: clamp(26px, 4vw, 40px);
+    color: #fff;
+    margin: 12px 0;
+}
+
+.ws-hero p {
+    color: #cbd5e1;
+    line-height: 1.7;
+}
+
+.ws-hero small {
+    display: block;
+    margin-top: 14px;
+    color: #94a3b8;
+}
+
+.ws-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.ws-page select,
+.ws-page button {
+    font: inherit;
+    border-radius: 10px;
+    padding: 12px 16px;
+    border: 1px solid #334155;
+}
+
+.ws-page select {
+    color: #e2e8f0;
+    background: #17283d;
+}
+
+.ws-page button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    background: #0e7490;
+    color: white;
+    font-weight: 600;
+}
+
+.ws-page button:hover {
+    background: #0891b2;
+}
+
+.ws-page button:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.ws-panel {
+    background: #111c2d;
+    border: 1px solid #25354b;
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 22px;
+    min-width: 0;
+}
+
+.ws-panel h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #f8fafc;
+    font-size: 20px;
+    margin: 0 0 18px;
+}
+
+.ws-panel h2 svg {
+    color: #38bdf8;
+    flex-shrink: 0;
+}
+
+.ws-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ws-section-heading h2 {
+    margin: 0;
+}
+
+.ws-muted {
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 16px 0 0;
+}
+
+.ws-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 12px;
+}
+
+.ws-metric {
+    background: #19283d;
+    border: 1px solid #293b52;
+    padding: 18px;
+    border-radius: 12px;
+}
+
+.ws-metric span {
+    display: block;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 10px;
+}
+
+.ws-metric strong {
+    font-size: 21px;
+    color: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+
+.ws-activity-grid,
+.ws-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.ws-activity-card,
+.ws-comparison-card {
+    background: #19283d;
+    border: 1px solid #304158;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.ws-activity-card h3,
+.ws-comparison-card h3 {
+    color: #f8fafc;
+    font-size: 17px;
+    margin: 0 0 16px;
+}
+
+.ws-activity-card p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #cbd5e1;
+}
+
+.ws-status {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: #334155;
+    color: #e2e8f0;
+}
+
+.ws-high_risk,
+.ws-avoid {
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+.ws-caution {
+    background: #78350f;
+    color: #fde68a;
+}
+
+.ws-limited_weather_assessment {
+    background: #164e63;
+    color: #a5f3fc;
+}
+
+.ws-details {
+    margin-top: 20px;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.ws-details summary {
+    cursor: pointer;
+}
+
+.ws-bulletin {
+    padding: 16px;
+    margin: 12px 0;
+    border-left: 3px solid #f59e0b;
+    background: #292638;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.ws-bulletin p {
+    white-space: pre-wrap;
+    line-height: 1.6;
+}
+
+.ws-official-link {
+    display: inline-block;
+    color: #38bdf8;
+    margin-top: 12px;
+}
+
+.ws-error {
+    color: #fca5a5;
+}
+
+.ws-forecast-select {
+    margin: 16px 0;
+}
+
+.ws-forecast-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.ws-forecast-summary span {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #19283d;
+}
+
+.ws-forecast-scroll {
+    display: flex;
+    overflow-x: auto;
+    gap: 12px;
+    padding: 24px 0 16px;
+}
+
+.ws-forecast-column {
+    min-width: 86px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.ws-forecast-column strong {
+    font-size: 12px;
+}
+
+.ws-forecast-column small {
+    font-size: 10px;
+    color: #94a3b8;
+    text-align: center;
+}
+
+.ws-bar-track {
+    height: 130px;
+    width: 34px;
+    display: flex;
+    align-items: flex-end;
+    background: #1e293b;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.ws-bar-fill {
+    width: 100%;
+    background: linear-gradient(#67e8f9, #0284c7);
+    border-radius: 6px;
+}
+
+.ws-comparison-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid #304158;
+    font-size: 12px;
+}
+
+.ws-comparison-row span {
+    color: #94a3b8;
+}
+
+.ws-selected {
+    border-color: #38bdf8;
+}
+
+.ws-compare-button {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.ws-source-footer {
+    font-size: 11px;
+    text-align: center;
+    color: #94a3b8;
+    line-height: 1.7;
+    padding: 8px 12px 24px;
+}
+
+@media (max-width: 850px) {
+    .ws-activity-grid,
+    .ws-comparison-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .ws-page {
+        padding: 12px;
+    }
+
+    .ws-hero,
+    .ws-panel {
+        padding: 18px;
+    }
+
+    .ws-metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ws-metric {
+        padding: 12px;
+    }
+
+    .ws-metric strong {
+        font-size: 17px;
+    }
+
+    .ws-controls select,
+    .ws-controls button {
+        width: 100%;
+    }
+}

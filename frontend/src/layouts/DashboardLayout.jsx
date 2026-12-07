@@ -139,7 +139,7 @@ export const DashboardLayout = () => {
               return (
                 <NavLink
                   key={svc.id}
-                  to={svc.route}
+                  to={svc.route} end={svc.id === "feature1"}
                   style={({ isActive }) => ({
                     display: 'flex',
                     alignItems: 'center',
@@ -345,7 +345,7 @@ export const DashboardLayout = () => {
               return (
                 <NavLink
                   key={svc.id}
-                  to={svc.route}
+                  to={svc.route} end={svc.id === "feature1"}
                   onClick={() => setMobileMenuOpen(false)}
                   style={({ isActive }) => ({
                     display: 'flex',

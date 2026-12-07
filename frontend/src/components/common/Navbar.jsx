@@ -15,6 +15,11 @@ export const Navbar = () => {
     navigate('/login');
   };
 
+  // Dashboard routes have their own navigation header.
+  if (/^\/dashboard(?:\/|$)/i.test(location.pathname)) {
+    return null;
+  }
+
   return (
     <header
       style={{
