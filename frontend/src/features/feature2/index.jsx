@@ -1,14 +1,17 @@
+import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CloudSun, Siren, Headset } from 'lucide-react';
+import { CloudSun, Siren, Headset, Toilet, Star } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import WeatherPage from './WeatherPage';
 import SOSPage from './sos/SOSPage';
 import ResponderConsole from './sos/ResponderConsole';
+import FacilitiesPage from './facilities/FacilitiesPage';
+import ReviewsPage from './reviews/ReviewsPage';
 
 /**
  * Feature 2 (Member 2) entry — /dashboard/feature2
- * Tabs are kept in the URL (?tab=sos) so they can be linked/bookmarked
- * without touching the shared App.jsx router.
+ * Tabs live in the URL (?tab=facilities, ?tab=reviews&type=Location&id=…) so they
+ * can be linked/bookmarked without touching the shared App.jsx router.
  */
 export default function Feature2Entry() {
   const { user } = useAuth();
@@ -17,11 +20,26 @@ export default function Feature2Entry() {
 
   const tabs = [
     { id: 'weather', label: 'Weather & Alerts', icon: CloudSun },
+    { id: 'facilities', label: 'Beach Facilities', icon: Toilet },
+    { id: 'reviews', label: 'Ratings & Reviews', icon: Star },
     { id: 'sos', label: 'Emergency SOS', icon: Siren, danger: true },
     ...(isAdmin ? [{ id: 'console', label: 'Responder Console', icon: Headset }] : [])
   ];
   const requested = params.get('tab');
   const tab = tabs.some((t) => t.id === requested) ? requested : 'weather';
+
+  // Open the reviews tab on a specific place/service
+  const openReviews = useCallback((type, id) => {
+    setParams({ tab: 'reviews', type, id: String(id) });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [setParams]);
+
+  const clearReview = useCallback(() => setParams({ tab: 'reviews' }), [setParams]);
+
+  const reviewType = params.get('type');
+  const selected = params.get('id') && ['Location', 'Service'].includes(reviewType)
+    ? { type: reviewType, id: params.get('id') }
+    : null;
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px 16px 64px' }}>
@@ -52,6 +70,8 @@ export default function Feature2Entry() {
       </nav>
 
       {tab === 'weather' && <WeatherPage />}
+      {tab === 'facilities' && <FacilitiesPage isAdmin={isAdmin} onReview={openReviews} />}
+      {tab === 'reviews' && <ReviewsPage selected={selected} onSelect={openReviews} onClear={clearReview} isAdmin={isAdmin} />}
       {tab === 'sos' && <SOSPage />}
       {tab === 'console' && isAdmin && <ResponderConsole />}
     </div>
