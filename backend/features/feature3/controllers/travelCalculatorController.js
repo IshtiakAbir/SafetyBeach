@@ -52,7 +52,7 @@ const mapFacilityToPoint = (doc) => ({
   notes: doc.notes || ''
 });
 
-const loadAllUnifiedPoints = async () => {
+export const loadAllUnifiedPoints = async () => {
   await ensureTravelDataSeeded();
 
   const [sharedLocations, facilityPoints] = await Promise.all([
@@ -75,7 +75,7 @@ const loadAllUnifiedPoints = async () => {
   return combined;
 };
 
-const resolveEndpoint = async (pointId, customCoords, fallbackLabel = 'Custom Point') => {
+export const resolveEndpoint = async (pointId, customCoords, fallbackLabel = 'Custom Point') => {
   if (pointId) {
     const cleanId = String(pointId).trim();
     if (cleanId.startsWith('loc_')) {

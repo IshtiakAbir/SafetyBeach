@@ -3,13 +3,16 @@ import mongoose from 'mongoose';
 import { protect } from '../../middleware/authMiddleware.js';
 import safetyRoutes from './routes/safetyRoutes.js';
 import travelRoutes from './routes/travelRoutes.js';
+import vehicleRoutes from './routes/vehicleRoutes.js';
+import premiumRoutes from './routes/premiumRoutes.js';
 import { ensureSafetyDataSeeded } from './seed/seedSafetyData.js';
 import { ensureTravelDataSeeded } from './seed/seedTravelData.js';
 
 const router = express.Router();
 
 /**
- * FEATURE 3 BACKEND API — Beach Safety Guide & Travel Distance/Journey Time Calculator
+ * FEATURE 3 BACKEND API — Beach Safety Guide, Travel Distance/Journey Time Calculator,
+ *                          Vehicle Booking System & Premium Membership System
  * Assigned Developer: Member 3 (Tanha Zaman)
  * Git Branch: feature/member-3
  * Folder: backend/features/feature3
@@ -33,6 +36,10 @@ if (mongoose.connection.readyState === 1) {
 // Mount Module 1 (Beach Safety Guide) & Module 2 (Travel Distance & Journey Time Calculator) routes
 router.use('/', safetyRoutes);
 router.use('/', travelRoutes);
+
+// Mount Module 3 (Vehicle Booking System) & Module 4 (Premium Membership System) routes
+router.use('/', vehicleRoutes);
+router.use('/', premiumRoutes);
 
 // Legacy compatibility endpoint
 router.get('/data', protect, (req, res) => {
