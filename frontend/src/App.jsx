@@ -1,3 +1,4 @@
+﻿import SurfingForecastPage from './features/feature1/surfing/SurfingForecastPage.jsx';
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
@@ -53,6 +54,7 @@ export function App() {
               <Route path="favourites" element={<MyFavourites />} />
               <Route path="weather-safety" element={<WeatherSafetyPage />} />
               <Route path="navigation" element={<NavigationPage />} />
+              <Route path="surfing" element={<SurfingForecastPage />} />
             </Route>
             <Route path="feature2" element={<Feature2Entry />} />
             <Route path="feature3" element={<Feature3Entry />} />
@@ -72,3 +74,4 @@ export function App() {
 }
 
 export default App;
+

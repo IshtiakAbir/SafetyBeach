@@ -49,7 +49,7 @@ const STATUS_LABELS = {
     CAUTION: 'Caution',
     LIMITED_WEATHER_ASSESSMENT: 'Limited Assessment',
     INSUFFICIENT_DATA: 'Insufficient Data',
-    LOCAL_SAFETY_UNVERIFIED: 'Local Safety Unverified'
+    LOCAL_SAFETY_UNVERIFIED: 'No Detected Weather Hazard'
 };
 
 function formatTime(value) {

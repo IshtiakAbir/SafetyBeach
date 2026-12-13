@@ -23,7 +23,6 @@ const pending = new Map();
 
 const CACHE_TTL = 5 * 60 * 1000;
 const MAX_AGE = 30 * 60 * 1000;
-const FORECAST_DURATION = 24 * 60 * 60 * 1000;
 
 const number = value =>
     Number.isFinite(value) ? value : null;
@@ -107,8 +106,8 @@ async function fetchWithRetry(url) {
     }
 }
 
-async function loadMarine(location) {
-    const beach = BEACHES[location];
+async function loadMarine(location, coordinates, cacheKey, forecastHours) {
+    const beach = coordinates;
     const fields = Object.values(FIELDS).join(',');
 
     const params = new URLSearchParams({
@@ -149,7 +148,7 @@ async function loadMarine(location) {
             if (
                 !Number.isFinite(time) ||
                 time < now ||
-                time >= now + FORECAST_DURATION
+                time >= now + forecastHours * 60 * 60 * 1000
             ) continue;
 
             forecast.push({
@@ -182,7 +181,7 @@ async function loadMarine(location) {
             forecast
         };
 
-        cache.set(location, result);
+        if (cache.size >= 200) cache.delete(cache.keys().next().value); cache.set(cacheKey, result);
 
         return result;
 
@@ -191,7 +190,7 @@ async function loadMarine(location) {
             `[MarineSafety] ${location}: ${error.message}`
         );
 
-        const previous = cache.get(location);
+        const previous = cache.get(cacheKey);
 
         if (isFresh(previous)) {
             return cachedResult(previous);
@@ -201,12 +200,32 @@ async function loadMarine(location) {
     }
 }
 
-export async function getExtendedMarine(location) {
-    if (!Object.hasOwn(BEACHES, location)) {
+export async function getExtendedMarine(location, coordinates = null, options = {}) {
+    const forecastHours = Number.isInteger(options.forecastHours) && options.forecastHours > 24 && options.forecastHours <= 48
+        ? options.forecastHours
+        : 24;
+    const point = coordinates ??
+        (Object.hasOwn(BEACHES, location)
+            ? BEACHES[location]
+            : null);
+
+    if (
+        !point ||
+        !Number.isFinite(point.lat) ||
+        !Number.isFinite(point.lon) ||
+        Math.abs(point.lat) > 90 ||
+        Math.abs(point.lon) > 180
+    ) {
         return unavailable(location);
     }
 
-    const previous = cache.get(location);
+    const cacheKey = coordinates
+        ? JSON.stringify(forecastHours === 24
+            ? [location, point.lat, point.lon]
+            : [location, point.lat, point.lon, forecastHours])
+        : (forecastHours === 24 ? location : JSON.stringify([location, forecastHours]));
+
+    const previous = cache.get(cacheKey);
 
     if (
         isFresh(previous) &&
@@ -215,17 +234,17 @@ export async function getExtendedMarine(location) {
         return cachedResult(previous);
     }
 
-    if (pending.has(location)) {
-        return pending.get(location);
+    if (pending.has(cacheKey)) {
+        return pending.get(cacheKey);
     }
 
-    const request = loadMarine(location);
+    const request = loadMarine(location, point, cacheKey, forecastHours);
 
-    pending.set(location, request);
+    pending.set(cacheKey, request);
 
     try {
         return await request;
     } finally {
-        pending.delete(location);
+        pending.delete(cacheKey);
     }
 }

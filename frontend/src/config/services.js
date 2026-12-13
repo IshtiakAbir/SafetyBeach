@@ -1,10 +1,30 @@
-/**
+﻿/**
  * SafetyBeach - Centralized Service Configuration
  * Edit this file to update service names, descriptions, images, and routes.
  * Team members: do NOT change the route or id values.
  */
 
 export const SERVICES = [
+  {
+    id: 'feature1-surfing',
+    title: 'Surfing & Marine Forecasts',
+    description: 'Explore coastal forecasts, marine conditions and official weather advisories.',
+    route: '/dashboard/feature1/surfing',
+    icon: 'Waves',
+    image: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=800&q=80',
+    heroImage: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=1400&q=85',
+    accentColor: '#0891b2',
+    gradientFrom: 'rgba(8,145,178,0.85)',
+    gradientTo: 'rgba(14,165,233,0.6)',
+    tagline: 'Understand coastal and marine conditions.',
+    cta: 'View Marine Forecasts',
+    highlights: [
+      'Dynamic beach selection',
+      'Weather and marine forecast data',
+      'Official BMD advisories',
+      'Database-backed forecast caching'
+    ]
+  },
   {
     id: 'feature1-navigation',
     title: 'Map & Navigation',
@@ -131,3 +151,4 @@ export const SERVICES = [
     ],
   },
 ];
+
