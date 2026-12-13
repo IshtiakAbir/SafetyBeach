@@ -26,6 +26,7 @@ export default function PremiumMembershipPanel({ onBookRide }) {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('plans');
   const [checkoutPlan, setCheckoutPlan] = useState(null);
+  const [bkash, setBkash] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -43,6 +44,7 @@ export default function PremiumMembershipPanel({ onBookRide }) {
       setMembership(meRes?.data || null);
       setHistory(meRes?.history || []);
       setSavings(meRes?.savings || null);
+      setBkash(meRes?.bkash || null);
       if (switchTab) setTab(meRes?.isPremium ? 'recommendations' : 'plans');
     } catch (err) {
       setError(err.message || 'Unable to load premium membership.');
@@ -54,6 +56,21 @@ export default function PremiumMembershipPanel({ onBookRide }) {
   useEffect(() => {
     load(true);
   }, [load]);
+
+  // Result of the bKash payment page (bKash → backend callback → back here with ?payment=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get('payment');
+    if (!payment) return;
+    if (payment === 'success') {
+      flash(`bKash payment successful — ৳${params.get('amount') || ''} paid (TrxID ${params.get('trx') || '—'}). Your Premium benefits are active.`);
+    } else if (payment === 'cancelled') {
+      setError(params.get('msg') || 'You cancelled the bKash payment. No money was deducted.');
+    } else {
+      setError(params.get('msg') || 'The bKash payment failed. No money was deducted.');
+    }
+    window.history.replaceState({}, '', window.location.pathname);
+  }, []);
 
   const isPremium = Boolean(membership);
   const currentPlan = plans.find((p) => p.id === membership?.plan) || null;
@@ -76,7 +93,8 @@ export default function PremiumMembershipPanel({ onBookRide }) {
 
   const handleCancel = async () => {
     // eslint-disable-next-line no-alert
-    if (!window.confirm('Cancel your premium membership now? Benefits stop immediately and there is no refund.')) return;
+    const paid = membership?.pricePaid || 0;
+    if (!window.confirm(`Cancel your ${membership?.planName} membership now? Benefits stop immediately${paid ? ` and ৳${paid} will be refunded right away` : ''}.`)) return;
     try {
       const res = await cancelMembership();
       flash(res?.message);
@@ -241,7 +259,7 @@ export default function PremiumMembershipPanel({ onBookRide }) {
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                   <thead>
                     <tr style={{ textAlign: 'left', color: 'var(--text-muted)' }}>
-                      {['Date', 'Plan', 'Period', 'Paid', 'Payment', 'Transaction', 'Status'].map((h) => (
+                      {['Date', 'Plan', 'Period', 'Paid', 'Payment', 'Transaction', 'Status', 'Refund'].map((h) => (
                         <th key={h} style={{ padding: '0.5rem', borderBottom: '1px solid rgba(255,255,255,0.08)', fontWeight: 600 }}>
                           {h}
                         </th>
@@ -260,10 +278,23 @@ export default function PremiumMembershipPanel({ onBookRide }) {
                           {taka(h.pricePaid)}
                           {h.creditApplied > 0 && <span style={{ color: 'var(--text-dim)' }}> (−{taka(h.creditApplied)} credit)</span>}
                         </td>
-                        <td style={{ padding: '0.5rem' }}>{h.payment?.maskedAccount}</td>
+                        <td style={{ padding: '0.5rem' }}>
+                          {h.payment?.maskedAccount}
+                          {h.payment?.gatewayMode && <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>{h.payment.gatewayMode}</div>}
+                        </td>
                         <td style={{ padding: '0.5rem', fontFamily: 'monospace' }}>{h.payment?.transactionId}</td>
                         <td style={{ padding: '0.5rem' }}>
                           <span style={pill(STATUS_COLORS[h.status] || '#94a3b8')}>{h.status}</span>
+                        </td>
+                        <td style={{ padding: '0.5rem' }}>
+                          {h.refund?.status === 'refunded' ? (
+                            <span title={h.refund.note}>
+                              <span style={pill('#10b981')}>{taka(h.refund.amount)} refunded</span>
+                              {h.refund.refundTrxID && <div style={{ fontFamily: 'monospace', fontSize: '0.72rem', marginTop: 3 }}>{h.refund.refundTrxID}</div>}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -280,6 +311,7 @@ export default function PremiumMembershipPanel({ onBookRide }) {
           plan={checkoutPlan}
           currentPlan={currentPlan}
           interests={interests}
+          bkash={bkash}
           onClose={() => setCheckoutPlan(null)}
           onSuccess={handlePurchaseSuccess}
         />

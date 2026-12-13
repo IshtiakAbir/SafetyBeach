@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Car,
   Bike,
@@ -21,6 +21,7 @@ import {
   Route,
   Ticket,
   Moon,
+  History,
 } from 'lucide-react';
 import Alert from '../../../components/ui/Alert';
 import Button from '../../../components/ui/Button';
@@ -47,6 +48,11 @@ import {
 } from './f3ui';
 
 const ICONS = { Car, Bike, Bus, Ship, Truck, Navigation };
+const BD_PHONE_REGEX = /^(?:\+?880|0)1[3-9]\d{8}$/;
+const POLL_MS = 20000;
+
+const fmtTime = (d) =>
+  new Date(d).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const BOOKING_TABS = [
   { id: 'upcoming', label: 'Upcoming' },
@@ -80,7 +86,14 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
   const [loadingBookings, setLoadingBookings] = useState(false);
 
   const [error, setError] = useState('');
+  const [errorPlace, setErrorPlace] = useState('top'); // where to show the error: top | form | quote | list
   const [notice, setNotice] = useState('');
+  const confirmRef = useRef(null);
+
+  const showError = (msg, place = 'top') => {
+    setError(msg);
+    setErrorPlace(place);
+  };
 
   const flash = (msg) => {
     setNotice(msg);
@@ -100,7 +113,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
         else if (pts.length > 1) setPickupId(pts.find((p) => p.pointId !== inani?.pointId)?.pointId || '');
         if (inani) setDestinationId(inani.pointId);
       } catch (err) {
-        setError(err.message || 'Unable to load pickup locations.');
+        showError(err.message || 'Unable to load pickup locations.', 'top');
       } finally {
         setLoadingPoints(false);
       }
@@ -108,14 +121,14 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadBookings = useCallback(async (tab) => {
+  const loadBookings = useCallback(async (tab, { silent = false } = {}) => {
     try {
-      setLoadingBookings(true);
+      if (!silent) setLoadingBookings(true);
       const res = await fetchMyBookings(tab);
       setBookings(res?.data || []);
       setStats(res?.stats || null);
     } catch (err) {
-      setError(err.message || 'Unable to load your bookings.');
+      showError(err.message || 'Unable to load your bookings.', 'list');
     } finally {
       setLoadingBookings(false);
     }
@@ -124,6 +137,14 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
   useEffect(() => {
     loadBookings(bookingTab);
   }, [bookingTab, loadBookings]);
+
+  // While any booking is waiting for a driver, refresh quietly so the status flips to "confirmed" on its own.
+  const hasPending = bookings.some((b) => b.status === 'pending');
+  useEffect(() => {
+    if (!hasPending) return undefined;
+    const id = setInterval(() => loadBookings(bookingTab, { silent: true }), POLL_MS);
+    return () => clearInterval(id);
+  }, [hasPending, bookingTab, loadBookings]);
 
   // Any change to the trip invalidates the current quote.
   useEffect(() => {
@@ -143,7 +164,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
 
   const handleUseGps = () => {
     if (!navigator.geolocation) {
-      setError('Geolocation is not available in this browser.');
+      showError('Geolocation is not available in this browser.', 'form');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -156,14 +177,14 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
         });
         flash('Your GPS location will be used as the pickup point.');
       },
-      () => setError('Could not read your location. Please choose a pickup point from the list.'),
+      () => showError('Could not read your location. Please choose a pickup point from the list.', 'form'),
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
   const handleSwap = () => {
     if (gpsPickup) {
-      setError('Choose a named pickup point before swapping.');
+      showError('Choose a named pickup point before swapping.', 'form');
       return;
     }
     setPickupId(destinationId);
@@ -175,7 +196,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
     setError('');
     setLastBooking(null);
     if ((!pickupId && !gpsPickup) || !destinationId) {
-      setError('Please choose both a pickup location and a destination.');
+      showError('Please choose both a pickup location and a destination.', 'form');
       return;
     }
     setQuoting(true);
@@ -185,7 +206,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
       const firstAvailable = res?.data?.quotes?.find((q) => q.availability.available);
       setSelectedType(firstAvailable?.vehicleType || '');
     } catch (err) {
-      setError(err.message || 'Could not get fare quotes.');
+      showError(err.message || 'Could not get fare quotes.', 'form');
     } finally {
       setQuoting(false);
     }
@@ -196,8 +217,12 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
   const handleBook = async () => {
     if (!selectedQuote) return;
     setError('');
-    if (passengers > selectedQuote.seats) {
-      setError(`${selectedQuote.label} carries up to ${selectedQuote.seats} passengers.`);
+    if (Number(passengers) < 1 || Number(passengers) > selectedQuote.seats) {
+      showError(`${selectedQuote.label} carries 1 to ${selectedQuote.seats} passengers. Change the passenger count on the left.`, 'quote');
+      return;
+    }
+    if (!BD_PHONE_REGEX.test(String(contactPhone).replace(/[\s-]/g, ''))) {
+      showError('Enter a valid Bangladeshi mobile number in "Contact number" (e.g. 01712345678) before confirming.', 'quote');
       return;
     }
     setBooking(true);
@@ -214,12 +239,13 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
       });
       setLastBooking(res?.data || null);
       flash(res?.message || 'Booking created.');
+      setTimeout(() => confirmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
       setQuote(null);
       setNotes('');
       setBookingTab('upcoming');
       loadBookings('upcoming');
     } catch (err) {
-      setError(err.message || 'Booking failed.');
+      showError(err.message || 'Booking failed.', 'quote');
       if (err?.data?.code === 'PRIORITY_ONLY' || err?.data?.code === 'FULLY_BOOKED') handleGetQuote();
     } finally {
       setBooking(false);
@@ -234,7 +260,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
       flash(res?.message || 'Booking cancelled.');
       loadBookings(bookingTab);
     } catch (err) {
-      setError(err.message || 'Could not cancel booking.');
+      showError(err.message || 'Could not cancel booking.', 'list');
     }
   };
 
@@ -242,7 +268,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <Alert type="danger" message={error} onClose={() => setError('')} />
+      {errorPlace === 'top' && <Alert type="danger" message={error} onClose={() => setError('')} />}
       <Alert type="success" message={notice} onClose={() => setNotice('')} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
@@ -342,6 +368,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
             style={{ ...input, marginBottom: '1.1rem' }}
           />
 
+          {errorPlace === 'form' && <Alert type="danger" message={error} onClose={() => setError('')} />}
           <div style={{ display: 'grid' }}>
             <Button type="submit" variant="primary" icon={Route} loading={quoting} disabled={quoting}>
               {quoting ? 'Checking routes & fares…' : 'See vehicles & fares'}
@@ -365,7 +392,9 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
           )}
 
           {lastBooking && (
-            <BookingConfirmation booking={lastBooking} />
+            <div ref={confirmRef}>
+              <BookingConfirmation booking={lastBooking} />
+            </div>
           )}
 
           {quote && (
@@ -485,6 +514,11 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
                   )}
                   <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', margin: '0.5rem 0' }} />
                   <FareRow label="Total (pay driver in cash or bKash)" value={taka(selectedQuote.fare.total)} bold />
+                  {errorPlace === 'quote' && (
+                    <div style={{ marginTop: '0.75rem' }}>
+                      <Alert type="danger" message={error} onClose={() => setError('')} />
+                    </div>
+                  )}
                   <div style={{ display: 'grid', marginTop: '0.75rem' }}>
                     <Button variant="primary" icon={CheckCircle2} loading={booking} disabled={booking} onClick={handleBook}>
                       {booking ? 'Booking…' : `Confirm ${selectedQuote.label}`}
@@ -515,6 +549,12 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
           </div>
         </div>
 
+        {errorPlace === 'list' && <Alert type="danger" message={error} onClose={() => setError('')} />}
+        {hasPending && (
+          <p style={{ margin: '0 0 0.75rem', fontSize: '0.8rem', color: '#fcd34d' }}>
+            A booking is waiting for a driver — this list refreshes automatically every 20 seconds.
+          </p>
+        )}
         {stats && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
             <Stat label="Total bookings" value={stats.totalBookings} />
@@ -562,6 +602,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
                     b.status === 'pending' && <div style={{ color: '#fcd34d' }}>Assigning a driver…</div>
                   )}
                 </div>
+                <StatusTimeline history={b.statusHistory} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.65rem' }}>
                   <span style={{ fontWeight: 800, color: '#fff' }}>
                     {taka(b.fare.total)}
@@ -578,6 +619,27 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function StatusTimeline({ history = [] }) {
+  if (!history.length) return null;
+  return (
+    <div style={{ marginTop: '0.7rem', paddingTop: '0.6rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+        <History size={11} style={{ verticalAlign: 'middle' }} /> Status history
+      </div>
+      {history.map((h, i) => (
+        <div key={`${h.status}-${i}`} style={{ display: 'flex', gap: '0.55rem', alignItems: 'flex-start', fontSize: '0.78rem', marginBottom: '0.25rem' }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', marginTop: 5, flexShrink: 0, background: STATUS_COLORS[h.status] || '#94a3b8' }} />
+          <span style={{ color: 'var(--text-secondary)' }}>
+            <strong style={{ color: STATUS_COLORS[h.status] || '#fff', textTransform: 'capitalize' }}>{h.status}</strong>
+            {h.at ? ` · ${fmtTime(h.at)}` : ''}
+            {h.note ? <span style={{ color: 'var(--text-dim)' }}> — {h.note}</span> : null}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

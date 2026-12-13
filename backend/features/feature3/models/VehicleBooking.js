@@ -73,6 +73,15 @@ const vehicleBookingSchema = new mongoose.Schema(
       vehiclePlate: { type: String, default: '' },
       assignedAt: { type: Date, default: null }
     },
+    // Full status timeline so travellers can see every change (pending → confirmed → completed / cancelled)
+    statusHistory: [
+      {
+        status: { type: String, enum: ['pending', 'confirmed', 'completed', 'cancelled'], required: true },
+        note: { type: String, default: '' },
+        at: { type: Date, default: Date.now },
+        _id: false
+      }
+    ],
     cancelledAt: { type: Date, default: null },
     cancellationReason: { type: String, default: '', maxlength: 200 }
   },

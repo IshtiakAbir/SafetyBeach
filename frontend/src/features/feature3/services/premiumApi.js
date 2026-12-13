@@ -7,7 +7,11 @@ export const fetchPremiumPlans = () => api.get('/feature3/premium/plans');
 
 export const fetchMyMembership = () => api.get('/feature3/premium/me');
 
+/** Demo purchase (card / Nagad — simulated, no money moves). */
 export const purchaseMembership = (payload) => api.post('/feature3/premium/subscribe', payload);
+
+/** Real bKash payment: returns { bkashURL } — redirect the browser there. */
+export const startBkashCheckout = (payload) => api.post('/feature3/premium/bkash/checkout', payload);
 
 export const updateMembershipPreferences = (prefs) => api.patch('/feature3/premium/me/preferences', prefs);
 

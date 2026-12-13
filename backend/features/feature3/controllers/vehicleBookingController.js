@@ -97,6 +97,7 @@ const refreshBookingLifecycle = async (filter) => {
     const driver = pickDriver(booking.vehicleType, booking.bookingRef);
     booking.status = 'confirmed';
     if (driver) booking.driver = { ...driver, assignedAt: new Date() };
+    booking.statusHistory.push({ status: 'confirmed', note: driver ? `Driver ${driver.name} assigned` : 'Booking confirmed' });
     await booking.save();
   }
 
@@ -105,6 +106,7 @@ const refreshBookingLifecycle = async (filter) => {
     const endsAt = booking.pickupDateTime.getTime() + (booking.route?.durationMins || 0) * 60000;
     if (endsAt <= now) {
       booking.status = 'completed';
+      booking.statusHistory.push({ status: 'completed', note: 'Trip completed', at: new Date(endsAt) });
       await booking.save();
     }
   }
@@ -305,7 +307,13 @@ export const createBooking = async (req, res, next) => {
       membershipPlan: membership?.plan || null,
       // Priority booking: premium members get a confirmed booking with a driver immediately.
       status: isPremium ? 'confirmed' : 'pending',
-      driver: driver ? { ...driver, assignedAt: new Date() } : undefined
+      driver: driver ? { ...driver, assignedAt: new Date() } : undefined,
+      statusHistory: isPremium
+        ? [
+            { status: 'pending', note: 'Booking placed (priority)' },
+            { status: 'confirmed', note: `Priority booking — driver ${driver?.name || ''} assigned instantly`.trim() }
+          ]
+        : [{ status: 'pending', note: `Booking placed — waiting for a driver (about ${BOOKING_RULES.standardAutoConfirmMinutes} min)` }]
     });
 
     res.status(201).json({
@@ -350,8 +358,14 @@ export const getMyBookings = async (req, res, next) => {
       }
     ]);
 
+    // Older bookings (created before statusHistory existed) get a synthesized timeline.
+    for (const b of bookings) {
+      if (!b.statusHistory?.length) b.statusHistory = [{ status: b.status, note: '', at: b.updatedAt }];
+    }
+
     res.status(200).json({
       success: true,
+      autoConfirmMinutes: BOOKING_RULES.standardAutoConfirmMinutes,
       total: bookings.length,
       stats: stats[0] ? { ...stats[0], _id: undefined } : { totalBookings: 0, upcoming: 0, completed: 0, totalSpent: 0, totalSaved: 0 },
       data: bookings
@@ -416,6 +430,10 @@ export const cancelBooking = async (req, res, next) => {
     booking.cancelledAt = new Date();
     booking.cancellationReason = String(req.body?.reason || '').trim().slice(0, 200);
     booking.fare.cancellationFee = cancellationFee;
+    booking.statusHistory.push({
+      status: 'cancelled',
+      note: cancellationFee ? `Cancelled by traveller — late fee ৳${cancellationFee}` : 'Cancelled by traveller — free of charge'
+    });
     await booking.save();
 
     res.status(200).json({

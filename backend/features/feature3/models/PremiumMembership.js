@@ -10,7 +10,7 @@ import mongoose from 'mongoose';
 const premiumMembershipSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    plan: { type: String, enum: ['explorer', 'voyager', 'elite'], required: true },
+    plan: { type: String, enum: ['explorer', 'voyager', 'elite', 'platinum'], required: true },
     planName: { type: String, required: true },
     status: {
       type: String,
@@ -28,7 +28,17 @@ const premiumMembershipSchema = new mongoose.Schema(
       method: { type: String, enum: ['card', 'bkash', 'nagad'], required: true },
       transactionId: { type: String, required: true },
       maskedAccount: { type: String, default: '' }, // never store full card/phone numbers
-      paidAt: { type: Date, default: Date.now }
+      paidAt: { type: Date, default: Date.now },
+      gatewayMode: { type: String, enum: ['demo', 'sandbox', 'live'], default: 'demo' },
+      paymentID: { type: String, default: '' }, // bKash paymentID (needed for refunds)
+      trxID: { type: String, default: '' } // bKash transaction ID (needed for refunds)
+    },
+    refund: {
+      status: { type: String, enum: ['none', 'refunded', 'failed'], default: 'none' },
+      amount: { type: Number, default: 0 },
+      refundTrxID: { type: String, default: '' },
+      refundedAt: { type: Date, default: null },
+      note: { type: String, default: '' }
     },
     preferences: {
       interests: { type: [String], default: [] },

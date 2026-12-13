@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, CreditCard, Smartphone, Crown, Lock, ShieldCheck } from 'lucide-react';
 import Alert from '../../../components/ui/Alert';
 import Button from '../../../components/ui/Button';
-import { purchaseMembership } from '../services/premiumApi';
+import { purchaseMembership, startBkashCheckout } from '../services/premiumApi';
 import { input, label, pill, tabButton, taka } from './f3ui';
 
 const INTEREST_LABELS = {
@@ -26,8 +26,8 @@ const formatExpiry = (v) => {
   return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
 };
 
-export default function PremiumCheckoutModal({ plan, currentPlan, interests = [], onClose, onSuccess }) {
-  const [method, setMethod] = useState('card');
+export default function PremiumCheckoutModal({ plan, currentPlan, interests = [], bkash, onClose, onSuccess }) {
+  const [method, setMethod] = useState('bkash');
   const [card, setCard] = useState({ number: '', expiry: '', cvc: '', name: '' });
   const [wallet, setWallet] = useState({ phone: '', pin: '' });
   const [selectedInterests, setSelectedInterests] = useState(['beaches', 'food']);
@@ -48,6 +48,20 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
     setError('');
     setSubmitting(true);
     try {
+      if (method === 'bkash') {
+        const res = await startBkashCheckout({
+          plan: plan.id,
+          preferences: currentPlan ? undefined : { interests: selectedInterests, budget, travelStyle },
+          autoRenew,
+        });
+        if (res?.bkashURL) {
+          // Hand over to bKash's own payment page (wallet number → OTP → PIN).
+          window.location.href = res.bkashURL;
+          return;
+        }
+        onSuccess(res); // upgrade fully covered by credit — nothing to pay
+        return;
+      }
       const res = await purchaseMembership({
         plan: plan.id,
         paymentMethod: method,
@@ -58,7 +72,6 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
       onSuccess(res);
     } catch (err) {
       setError(err.message || 'Payment failed.');
-    } finally {
       setSubmitting(false);
     }
   };
@@ -137,18 +150,29 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
 
         <label style={label}>Payment method</label>
         <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.9rem' }}>
-          <button type="button" onClick={() => setMethod('card')} style={tabButton(method === 'card')}>
-            <CreditCard size={14} /> Card
-          </button>
           <button type="button" onClick={() => setMethod('bkash')} style={tabButton(method === 'bkash', '#e2136e')}>
             <Smartphone size={14} /> bKash
           </button>
+          <button type="button" onClick={() => setMethod('card')} style={tabButton(method === 'card')}>
+            <CreditCard size={14} /> Card (demo)
+          </button>
           <button type="button" onClick={() => setMethod('nagad')} style={tabButton(method === 'nagad', '#f97316')}>
-            <Smartphone size={14} /> Nagad
+            <Smartphone size={14} /> Nagad (demo)
           </button>
         </div>
 
-        {method === 'card' ? (
+        {method === 'bkash' ? (
+          <div style={{ padding: '0.85rem 1rem', borderRadius: 12, background: 'rgba(226,19,110,0.1)', border: '1px solid rgba(226,19,110,0.35)', color: '#f9a8d4', fontSize: '0.84rem', lineHeight: 1.55, marginBottom: '0.9rem' }}>
+            You will be taken to the official <strong>bKash payment page</strong> to enter your bKash number, OTP and PIN. The money is deducted only after you confirm there,
+            and you come back here automatically.
+            {bkash && !bkash.configured && (
+              <div style={{ marginTop: '0.5rem', color: '#fca5a5' }}>⚠️ bKash credentials are not set on the server yet (see backend/.env).</div>
+            )}
+            {bkash?.configured && bkash.mode === 'sandbox' && (
+              <div style={{ marginTop: '0.5rem', color: '#fcd34d' }}>Sandbox mode: use a bKash test wallet — real money is not moved.</div>
+            )}
+          </div>
+        ) : method === 'card' ? (
           <div style={{ display: 'grid', gap: '0.7rem', marginBottom: '0.9rem' }}>
             <input
               style={input}
@@ -201,13 +225,17 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
 
         <div style={{ display: 'grid' }}>
           <Button type="submit" variant="primary" icon={Lock} loading={submitting} disabled={submitting}>
-            {submitting ? 'Processing payment…' : `Pay ${isUpgrade ? '(credit applied at checkout)' : taka(plan.price)}`}
+            {submitting
+              ? method === 'bkash'
+                ? 'Opening bKash…'
+                : 'Processing payment…'
+              : `${method === 'bkash' ? 'Pay with bKash' : 'Pay (demo)'} ${isUpgrade ? '— unused days credited' : taka(plan.price)}`}
           </Button>
         </div>
 
         <p style={{ margin: '0.8rem 0 0', fontSize: '0.74rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-          <ShieldCheck size={12} style={{ verticalAlign: 'middle' }} /> Demo payment gateway — no real money is charged. Test card: 4242 4242 4242 4242, any future
-          expiry, any CVC (4000 0000 0000 0002 simulates a decline). bKash/Nagad: any valid BD number + 4–5 digit PIN. Card numbers and PINs are never stored.
+          <ShieldCheck size={12} style={{ verticalAlign: 'middle' }} /> bKash is processed by bKash itself; SafetyBeach never sees your PIN. Card and Nagad are demo-only
+          (no money moves): test card 4242 4242 4242 4242, any future expiry, any CVC. Cancelling your membership refunds the amount you paid immediately.
         </p>
       </form>
     </div>

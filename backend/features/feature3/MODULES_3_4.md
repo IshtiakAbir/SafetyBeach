@@ -19,12 +19,14 @@ speedboats only on island/jetty routes, 20% night surcharge 22:00–05:59, hourl
 ## Module 4 — Premium Membership System
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/api/feature3/premium/plans` | Public | Explorer (৳499/30d), Voyager (৳1299/90d), Elite (৳3999/365d) + services |
+| GET | `/api/feature3/premium/plans` | Public | Explorer ৳5/7d, Voyager ৳8/30d, Elite ৳10/90d, Platinum ৳199/365d + services |
 | GET | `/api/feature3/premium/me` | JWT | Active membership, billing history, ride savings |
-| POST | `/api/feature3/premium/subscribe` | JWT | Purchase / renew / upgrade (prorated credit) — simulated payment |
+| POST | `/api/feature3/premium/bkash/checkout` | JWT | **Real bKash payment** — returns the bKash payment page URL |
+| GET | `/api/feature3/premium/bkash/callback` | Public | bKash redirects here; executes payment, activates plan |
+| POST | `/api/feature3/premium/subscribe` | JWT | Demo purchase with card / Nagad (simulated) |
 | PATCH | `/api/feature3/premium/me/preferences` | Premium | Save interests, budget, travel style |
 | PATCH | `/api/feature3/premium/me/auto-renew` | Premium | Toggle auto-renew |
-| POST | `/api/feature3/premium/me/cancel` | Premium | Cancel membership |
+| POST | `/api/feature3/premium/me/cancel` | Premium | Cancel membership + **instant refund** (bKash Refund API) |
 | GET | `/api/feature3/premium/recommendations` | Premium | Personalized AI travel recommendations + day plan |
 | GET | `/api/feature3/premium/deals?category=Hotel\|Restaurant` | JWT | Hotel/restaurant discount codes (locked preview for non-members) |
 | GET/POST | `/api/feature3/premium/services/requests` | Premium | Request premium travel services (airport pickup, guide, lifeguard, charter…) |
@@ -35,14 +37,28 @@ speedboats only on island/jetty routes, 20% night surcharge 22:00–05:59, hourl
 * **Ride discount:** 5% / 10% / 15% off every booking.
 * **Free cancellation:** Voyager and Elite.
 
-### Demo payment (no real money)
+### bKash payments (real gateway)
+Add to `backend/.env` (credentials are issued by bKash to a merchant account):
+```
+BKASH_BASE_URL=https://tokenized.sandbox.bka.sh/v1.2.0-beta   # live: https://tokenized.pay.bka.sh/v1.2.0-beta
+BKASH_USERNAME=...
+BKASH_PASSWORD=...
+BKASH_APP_KEY=...
+BKASH_APP_SECRET=...
+```
+* **Sandbox** credentials move test money between bKash test wallets only.
+* **Real money is deducted only with LIVE merchant credentials** and the live base URL.
+* Cancelling on the bKash page → nothing is charged. Cancelling the membership → the amount paid is refunded immediately
+  through the bKash Refund API (if the refund fails, the membership stays active).
+
+### Demo payment (card / Nagad — no real money)
 Card `4242 4242 4242 4242`, any future expiry, any CVC. `4000 0000 0000 0002` simulates a decline.
-bKash/Nagad: any valid BD number + 4–5 digit PIN. Only masked account details are stored.
 
 ## External APIs
 * **OSRM Routing API** (`https://router.project-osrm.org`, free, no key) — real road distance & driving time for fares.
   Optional: set `OSRM_BASE_URL` (and `OSRM_TIMEOUT_MS`) in `backend/.env` to override. Falls back to a Haversine estimate if unreachable.
+* **bKash Tokenized Checkout API** — create / execute / query / refund payments.
 * **Open-Meteo Forecast API** (free, no key) — live Cox's Bazar weather that feeds the recommendation engine.
 
 ## MongoDB collections (cse471_db)
-`f3_vehicle_bookings`, `f3_premium_memberships`, `f3_premium_service_requests`
+`f3_vehicle_bookings` (with `statusHistory`), `f3_premium_memberships` (with `refund`), `f3_premium_payments`, `f3_premium_service_requests`

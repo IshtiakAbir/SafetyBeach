@@ -89,7 +89,10 @@ const CATEGORY_TABS = [
 export const Feature3Entry = () => {
   const { user } = useAuth();
   const [imgError, setImgError] = useState(false);
-  const [activeModule, setActiveModule] = useState('calculator'); // 'calculator' | 'safety' | 'booking' | 'premium'
+  const [activeModule, setActiveModule] = useState(() => {
+    const m = new URLSearchParams(window.location.search).get('module');
+    return ['calculator', 'safety', 'booking', 'premium'].includes(m) ? m : 'calculator';
+  }); // 'calculator' | 'safety' | 'booking' | 'premium'
   const [bookingDestinationId, setBookingDestinationId] = useState('');
   const activeMeta = MODULES[activeModule];
   const ActiveIcon = activeMeta.icon;

@@ -5,6 +5,8 @@ import {
   getPlans,
   getMyMembership,
   purchaseMembership,
+  createBkashCheckout,
+  bkashCallback,
   updatePreferences,
   toggleAutoRenew,
   cancelMembership,
@@ -23,7 +25,9 @@ const router = express.Router();
 
 router.get('/premium/plans', getPlans);
 router.get('/premium/me', protect, getMyMembership);
-router.post('/premium/subscribe', protect, purchaseMembership);
+router.post('/premium/subscribe', protect, purchaseMembership); // demo card / Nagad
+router.post('/premium/bkash/checkout', protect, createBkashCheckout); // real bKash gateway
+router.get('/premium/bkash/callback', bkashCallback); // bKash redirects the browser here
 router.patch('/premium/me/preferences', protect, requirePremium, updatePreferences);
 router.patch('/premium/me/auto-renew', protect, requirePremium, toggleAutoRenew);
 router.post('/premium/me/cancel', protect, requirePremium, cancelMembership);

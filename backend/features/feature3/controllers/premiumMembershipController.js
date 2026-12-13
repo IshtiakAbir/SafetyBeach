@@ -4,6 +4,16 @@ import Location from '../../../models/Location.js';
 import F3PremiumMembership from '../models/PremiumMembership.js';
 import F3PremiumServiceRequest from '../models/PremiumServiceRequest.js';
 import F3VehicleBooking from '../models/VehicleBooking.js';
+import F3PremiumPayment from '../models/PremiumPayment.js';
+import {
+  BkashError,
+  bkashMode,
+  createPayment as bkashCreatePayment,
+  executePayment as bkashExecutePayment,
+  isBkashConfigured,
+  queryPayment as bkashQueryPayment,
+  refundPayment as bkashRefundPayment
+} from '../services/bkashService.js';
 import {
   CURRENCY,
   PREMIUM_PLANS,
@@ -153,8 +163,16 @@ export const getMyMembership = async (req, res, next) => {
       data: shapeMembership(active),
       history: history.map(({ payment, ...rest }) => ({
         ...rest,
-        payment: { method: payment?.method, transactionId: payment?.transactionId, maskedAccount: payment?.maskedAccount, paidAt: payment?.paidAt }
+        payment: {
+          method: payment?.method,
+          transactionId: payment?.transactionId,
+          trxID: payment?.trxID,
+          gatewayMode: payment?.gatewayMode,
+          maskedAccount: payment?.maskedAccount,
+          paidAt: payment?.paidAt
+        }
       })),
+      bkash: { configured: isBkashConfigured(), mode: bkashMode() },
       savings: {
         vehicleSavings: savingsAgg[0]?.vehicleSavings || 0,
         priorityBookings: savingsAgg[0]?.priorityBookings || 0,
@@ -167,94 +185,298 @@ export const getMyMembership = async (req, res, next) => {
 };
 
 /**
+ * Works out what a purchase costs right now (new / renewal / prorated upgrade).
+ * Returns { error, status } on a disallowed change.
+ */
+const computePurchase = async (userId, plan) => {
+  const current = await getActiveMembership(userId);
+  const currentPlan = current ? getPlan(current.plan) : null;
+  let creditApplied = 0;
+  let action = 'purchased';
+
+  if (current && currentPlan) {
+    if (plan.tierRank < currentPlan.tierRank) {
+      return {
+        error: `You are on ${currentPlan.name}. You can switch to a lower plan after it ends on ${new Date(current.endDate).toDateString()}.`,
+        status: 400
+      };
+    }
+    if (plan.id === currentPlan.id) {
+      action = 'renewed';
+    } else {
+      const totalMs = new Date(current.endDate).getTime() - new Date(current.startDate).getTime();
+      const remainingMs = Math.max(0, new Date(current.endDate).getTime() - Date.now());
+      const value = (current.pricePaid || 0) + (current.creditApplied || 0);
+      creditApplied = totalMs > 0 ? Math.floor(value * (remainingMs / totalMs)) : 0;
+      creditApplied = Math.min(creditApplied, plan.price);
+      action = 'upgraded';
+    }
+  }
+  return { current, currentPlan, action, creditApplied, amountDue: Math.max(0, plan.price - creditApplied) };
+};
+
+/**
+ * Creates the membership document once payment has succeeded.
+ * Dates are recalculated at activation time so a delayed bKash callback can't lose days.
+ */
+const activateMembership = async ({ userId, plan, creditApplied, amountPaid, payment, preferences, autoRenew }) => {
+  const current = await getActiveMembership(userId);
+  const startDate = new Date();
+  let endDate = new Date(startDate.getTime() + plan.durationDays * 86400000);
+  let action = 'purchased';
+  if (current) {
+    if (current.plan === plan.id) {
+      endDate = new Date(new Date(current.endDate).getTime() + plan.durationDays * 86400000);
+      action = 'renewed';
+    } else {
+      action = 'upgraded';
+    }
+  }
+
+  const prefs = {
+    interests: [],
+    budget: 'moderate',
+    travelStyle: 'couple',
+    ...(current?.preferences || {}),
+    ...sanitizePreferences(preferences)
+  };
+
+  const membership = await F3PremiumMembership.create({
+    user: userId,
+    plan: plan.id,
+    planName: plan.name,
+    status: 'active',
+    startDate,
+    endDate,
+    autoRenew: Boolean(autoRenew),
+    pricePaid: amountPaid,
+    creditApplied,
+    currency: CURRENCY,
+    payment,
+    preferences: prefs
+  });
+
+  if (current) {
+    await F3PremiumMembership.updateOne({ _id: current._id }, { $set: { status: 'upgraded' } });
+  }
+
+  const messages = {
+    purchased: `Welcome to SafetyBeach Premium ${plan.name}! Your benefits are active now.`,
+    renewed: `${plan.name} renewed. Your membership now runs until ${endDate.toDateString()}.`,
+    upgraded: `Upgraded to ${plan.name}!${creditApplied ? ` ৳${creditApplied} credit from your previous plan was applied.` : ''}`
+  };
+  return { membership, action, message: messages[action] };
+};
+
+const newTransactionId = () =>
+  `TXN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+/**
  * POST /api/feature3/premium/subscribe
- * Protected. Purchase, renew or upgrade a premium membership (simulated payment).
+ * Protected. DEMO purchase with card or Nagad (simulated — no money moves).
+ * Real bKash payments go through POST /premium/bkash/checkout instead.
  */
 export const purchaseMembership = async (req, res, next) => {
   try {
     const { plan: planId, paymentMethod, card, wallet, preferences, autoRenew = true } = req.body || {};
     const plan = getPlan(planId);
     if (!plan) return res.status(400).json({ success: false, message: 'Please choose a valid membership plan.' });
-
-    const current = await getActiveMembership(req.user._id);
-    const currentPlan = current ? getPlan(current.plan) : null;
-
-    let startDate = new Date();
-    let endDate = new Date(startDate.getTime() + plan.durationDays * 86400000);
-    let creditApplied = 0;
-    let action = 'purchased';
-
-    if (current && currentPlan) {
-      if (plan.tierRank < currentPlan.tierRank) {
-        return res.status(400).json({
-          success: false,
-          message: `You are on ${currentPlan.name}. You can switch to a lower plan after it ends on ${new Date(current.endDate).toDateString()}.`
-        });
-      }
-      if (plan.id === currentPlan.id) {
-        // Renewal: extend from the current end date.
-        endDate = new Date(new Date(current.endDate).getTime() + plan.durationDays * 86400000);
-        action = 'renewed';
-      } else {
-        // Upgrade: prorated credit for unused days of the current plan.
-        const totalMs = new Date(current.endDate).getTime() - new Date(current.startDate).getTime();
-        const remainingMs = Math.max(0, new Date(current.endDate).getTime() - Date.now());
-        creditApplied = totalMs > 0 ? Math.round((current.pricePaid + (current.creditApplied || 0)) * (remainingMs / totalMs)) : 0;
-        creditApplied = Math.min(creditApplied, plan.price);
-        action = 'upgraded';
-      }
+    if (paymentMethod === 'bkash') {
+      return res.status(400).json({ success: false, message: 'bKash payments are processed on the bKash payment page. Use "Pay with bKash".' });
     }
 
-    const amountDue = Math.max(0, plan.price - creditApplied);
+    const quote = await computePurchase(req.user._id, plan);
+    if (quote.error) return res.status(quote.status).json({ success: false, message: quote.error });
+
     const payment = processSimulatedPayment({ method: paymentMethod, card, wallet });
     if (!payment.ok) return res.status(payment.status).json({ success: false, message: payment.message });
 
-    const prefs = {
-      interests: [],
-      budget: 'moderate',
-      travelStyle: 'couple',
-      ...(current?.preferences || {}),
-      ...sanitizePreferences(preferences)
-    };
-
-    const membership = await F3PremiumMembership.create({
-      user: req.user._id,
-      plan: plan.id,
-      planName: plan.name,
-      status: 'active',
-      startDate,
-      endDate,
-      autoRenew: Boolean(autoRenew),
-      pricePaid: amountDue,
-      creditApplied,
-      currency: CURRENCY,
+    const result = await activateMembership({
+      userId: req.user._id,
+      plan,
+      creditApplied: quote.creditApplied,
+      amountPaid: quote.amountDue,
+      preferences,
+      autoRenew,
       payment: {
         method: paymentMethod,
-        transactionId: `TXN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+        transactionId: newTransactionId(),
         maskedAccount: payment.maskedAccount,
-        paidAt: new Date()
-      },
-      preferences: prefs
+        paidAt: new Date(),
+        gatewayMode: 'demo'
+      }
     });
-
-    if (current) {
-      await F3PremiumMembership.updateOne({ _id: current._id }, { $set: { status: 'upgraded' } });
-    }
-
-    const messages = {
-      purchased: `Welcome to SafetyBeach Premium ${plan.name}! Your benefits are active now.`,
-      renewed: `${plan.name} renewed. Your membership now runs until ${endDate.toDateString()}.`,
-      upgraded: `Upgraded to ${plan.name}! ৳${creditApplied} credit from your previous plan was applied.`
-    };
 
     res.status(201).json({
       success: true,
-      action,
-      message: messages[action],
-      data: shapeMembership(membership.toObject())
+      action: result.action,
+      message: `${result.message} (demo payment — no money was charged)`,
+      data: shapeMembership(result.membership.toObject())
     });
   } catch (error) {
     next(error);
+  }
+};
+
+/**
+ * POST /api/feature3/premium/bkash/checkout
+ * Protected. Starts a REAL bKash Tokenized Checkout payment and returns the bKash payment page URL.
+ */
+export const createBkashCheckout = async (req, res, next) => {
+  try {
+    const { plan: planId, preferences, autoRenew = true } = req.body || {};
+    const plan = getPlan(planId);
+    if (!plan) return res.status(400).json({ success: false, message: 'Please choose a valid membership plan.' });
+
+    const quote = await computePurchase(req.user._id, plan);
+    if (quote.error) return res.status(quote.status).json({ success: false, message: quote.error });
+
+    // Upgrade fully covered by credit → nothing to charge.
+    if (quote.amountDue === 0) {
+      const result = await activateMembership({
+        userId: req.user._id,
+        plan,
+        creditApplied: quote.creditApplied,
+        amountPaid: 0,
+        preferences,
+        autoRenew,
+        payment: { method: 'bkash', transactionId: newTransactionId(), maskedAccount: 'Credit only', gatewayMode: bkashMode() }
+      });
+      return res.status(201).json({ success: true, paid: false, message: result.message, data: shapeMembership(result.membership.toObject()) });
+    }
+
+    if (!isBkashConfigured()) {
+      return res.status(503).json({
+        success: false,
+        code: 'BKASH_NOT_CONFIGURED',
+        message:
+          'bKash is not set up on this server yet. Add BKASH_USERNAME, BKASH_PASSWORD, BKASH_APP_KEY and BKASH_APP_SECRET to backend/.env and restart the backend.'
+      });
+    }
+
+    const invoiceNumber = `SBP${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const session = await F3PremiumPayment.create({
+      user: req.user._id,
+      plan: plan.id,
+      amount: quote.amountDue,
+      creditApplied: quote.creditApplied,
+      action: quote.action,
+      invoiceNumber,
+      gatewayMode: bkashMode(),
+      preferences: sanitizePreferences(preferences),
+      autoRenew: Boolean(autoRenew)
+    });
+
+    try {
+      const created = await bkashCreatePayment({
+        amount: quote.amountDue,
+        invoiceNumber,
+        payerReference: req.user.email || String(req.user._id)
+      });
+      session.paymentID = created.paymentID;
+      await session.save();
+      return res.status(201).json({
+        success: true,
+        paid: true,
+        amount: quote.amountDue,
+        mode: bkashMode(),
+        bkashURL: created.bkashURL,
+        paymentID: created.paymentID
+      });
+    } catch (err) {
+      session.status = 'failed';
+      session.failureReason = err.message;
+      await session.save();
+      return res.status(502).json({ success: false, code: 'BKASH_ERROR', message: err.message });
+    }
+  } catch (error) {
+    next(error);
+  }
+};
+
+const redirectToClient = (res, params) => {
+  const client = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const q = new URLSearchParams({ module: 'premium', ...params });
+  return res.redirect(`${client}/dashboard/feature3?${q.toString()}`);
+};
+
+/**
+ * GET /api/feature3/premium/bkash/callback?paymentID=...&status=success|failure|cancel
+ * Public — bKash redirects the traveller's browser here after the bKash payment page.
+ * Executes (captures) the payment, activates the membership, then redirects back to the app.
+ */
+export const bkashCallback = async (req, res) => {
+  const { paymentID, status } = req.query;
+  try {
+    const session = paymentID ? await F3PremiumPayment.findOne({ paymentID: String(paymentID) }) : null;
+    if (!session) return redirectToClient(res, { payment: 'failed', msg: 'Payment session not found.' });
+
+    if (session.status === 'completed') {
+      return redirectToClient(res, { payment: 'success', trx: session.trxID, amount: String(session.amount) });
+    }
+    if (session.status !== 'initiated') {
+      return redirectToClient(res, { payment: session.status, msg: session.failureReason || 'Payment was not completed.' });
+    }
+
+    if (status !== 'success') {
+      session.status = status === 'cancel' ? 'cancelled' : 'failed';
+      session.failureReason = status === 'cancel' ? 'You cancelled the payment on bKash. No money was deducted.' : 'bKash reported the payment as failed. No money was deducted.';
+      await session.save();
+      return redirectToClient(res, { payment: session.status, msg: session.failureReason });
+    }
+
+    // Capture the money.
+    let result;
+    try {
+      result = await bkashExecutePayment(session.paymentID);
+    } catch (err) {
+      // Execute can time out even though bKash completed it — always confirm with a status query.
+      try {
+        result = await bkashQueryPayment(session.paymentID);
+      } catch {
+        result = null;
+      }
+      if (!result) throw err;
+    }
+
+    if (result.transactionStatus !== 'Completed' || !result.trxID) {
+      session.status = 'failed';
+      session.failureReason = `bKash status: ${result.transactionStatus || result.statusMessage || 'unknown'}. No money was deducted.`;
+      await session.save();
+      return redirectToClient(res, { payment: 'failed', msg: session.failureReason });
+    }
+
+    const plan = getPlan(session.plan);
+    const msisdn = String(result.customerMsisdn || '');
+    const { membership } = await activateMembership({
+      userId: session.user,
+      plan,
+      creditApplied: session.creditApplied,
+      amountPaid: session.amount,
+      preferences: session.preferences,
+      autoRenew: session.autoRenew,
+      payment: {
+        method: 'bkash',
+        transactionId: result.trxID,
+        maskedAccount: msisdn ? `bKash ••••${msisdn.slice(-3)}` : 'bKash',
+        paidAt: new Date(),
+        gatewayMode: session.gatewayMode,
+        paymentID: session.paymentID,
+        trxID: result.trxID
+      }
+    });
+
+    session.status = 'completed';
+    session.trxID = result.trxID;
+    session.customerMsisdn = msisdn ? `••••${msisdn.slice(-3)}` : '';
+    session.membership = membership._id;
+    session.completedAt = new Date();
+    await session.save();
+
+    return redirectToClient(res, { payment: 'success', trx: result.trxID, amount: String(session.amount) });
+  } catch (err) {
+    console.error('❌ [Feature 3 bKash callback]:', err.message);
+    return redirectToClient(res, { payment: 'failed', msg: err instanceof BkashError ? err.message : 'Could not confirm the bKash payment.' });
   }
 };
 
@@ -295,15 +517,69 @@ export const toggleAutoRenew = async (req, res, next) => {
 
 /**
  * POST /api/feature3/premium/me/cancel   (premium)
- * Cancels the membership immediately (benefits stop now).
+ * Cancels the membership immediately and refunds the amount paid for it right away.
+ * bKash payments are refunded to the customer's wallet through the bKash Refund API.
  */
 export const cancelMembership = async (req, res, next) => {
   try {
-    await F3PremiumMembership.updateOne(
-      { _id: req.membership._id },
-      { $set: { status: 'cancelled', autoRenew: false, cancelledAt: new Date() } }
-    );
-    res.status(200).json({ success: true, message: 'Your premium membership has been cancelled.' });
+    const membership = await F3PremiumMembership.findById(req.membership._id);
+    const amount = membership.pricePaid || 0;
+    let refund = { status: 'none', amount: 0, refundTrxID: '', refundedAt: null, note: 'Nothing to refund' };
+
+    if (amount > 0) {
+      const isRealBkash = membership.payment?.method === 'bkash' && membership.payment?.paymentID && membership.payment?.trxID;
+      if (isRealBkash) {
+        try {
+          const r = await bkashRefundPayment({
+            paymentID: membership.payment.paymentID,
+            trxID: membership.payment.trxID,
+            amount,
+            sku: membership.plan,
+            reason: 'SafetyBeach Premium cancelled by member'
+          });
+          if (r.transactionStatus && r.transactionStatus !== 'Completed') {
+            throw new BkashError(`bKash refund status: ${r.transactionStatus}`, r);
+          }
+          refund = {
+            status: 'refunded',
+            amount: Number(r.amount) || amount,
+            refundTrxID: r.refundTrxID || '',
+            refundedAt: new Date(),
+            note: `Refunded to bKash (${membership.payment.gatewayMode})`
+          };
+        } catch (err) {
+          // Keep the membership active if the money could not be returned.
+          return res.status(502).json({
+            success: false,
+            code: 'REFUND_FAILED',
+            message: `Your membership was NOT cancelled because the bKash refund failed: ${err.message}. Please try again.`
+          });
+        }
+      } else {
+        refund = {
+          status: 'refunded',
+          amount,
+          refundTrxID: `RFD-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+          refundedAt: new Date(),
+          note: 'Demo refund (simulated payment)'
+        };
+      }
+    }
+
+    membership.status = 'cancelled';
+    membership.autoRenew = false;
+    membership.cancelledAt = new Date();
+    membership.refund = refund;
+    await membership.save();
+
+    res.status(200).json({
+      success: true,
+      refund,
+      message:
+        refund.status === 'refunded'
+          ? `Membership cancelled. ৳${refund.amount} has been refunded${refund.refundTrxID ? ` (refund ID ${refund.refundTrxID})` : ''}.`
+          : 'Membership cancelled.'
+    });
   } catch (error) {
     next(error);
   }

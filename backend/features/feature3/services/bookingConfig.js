@@ -154,10 +154,10 @@ export const PREMIUM_PLANS = {
     id: 'explorer',
     name: 'Explorer',
     tierRank: 1,
-    durationDays: 30,
-    price: 499,
-    billingLabel: 'per month',
-    tagline: 'Perfect for a single beach holiday.',
+    durationDays: 7,
+    price: 5,
+    billingLabel: 'per week',
+    tagline: 'Try Premium for a short beach trip.',
     hotelDiscountPct: 10,
     restaurantDiscountPct: 10,
     vehicleDiscountPct: 5,
@@ -174,10 +174,10 @@ export const PREMIUM_PLANS = {
     id: 'voyager',
     name: 'Voyager',
     tierRank: 2,
-    durationDays: 90,
-    price: 1299,
-    billingLabel: 'per 3 months',
-    tagline: 'Best value for frequent coastal travellers.',
+    durationDays: 30,
+    price: 8,
+    billingLabel: 'per month',
+    tagline: 'Best value for a full holiday month.',
     hotelDiscountPct: 15,
     restaurantDiscountPct: 15,
     vehicleDiscountPct: 10,
@@ -195,10 +195,10 @@ export const PREMIUM_PLANS = {
     id: 'elite',
     name: 'Elite',
     tierRank: 3,
-    durationDays: 365,
-    price: 3999,
-    billingLabel: 'per year',
-    tagline: 'The complete premium coastal experience, all year.',
+    durationDays: 90,
+    price: 10,
+    billingLabel: 'per 3 months',
+    tagline: 'For frequent coastal travellers.',
     hotelDiscountPct: 20,
     restaurantDiscountPct: 20,
     vehicleDiscountPct: 15,
@@ -207,8 +207,27 @@ export const PREMIUM_PLANS = {
       'Everything in Voyager',
       '20% off partner hotels & restaurants',
       '15% off every vehicle booking',
-      'Private speedboat island charter',
-      '24/7 dedicated travel concierge'
+      'Private speedboat island charter'
+    ]
+  },
+  platinum: {
+    id: 'platinum',
+    name: 'Platinum',
+    tierRank: 4,
+    durationDays: 365,
+    price: 199,
+    billingLabel: 'per year',
+    tagline: 'The complete premium coastal experience, all year.',
+    hotelDiscountPct: 25,
+    restaurantDiscountPct: 25,
+    vehicleDiscountPct: 20,
+    color: '#e5e7eb',
+    perks: [
+      'Everything in Elite',
+      '25% off partner hotels & restaurants',
+      '20% off every vehicle booking',
+      '24/7 dedicated travel concierge',
+      'All premium services unlocked for a full year'
     ]
   }
 };
@@ -253,7 +272,7 @@ export const PREMIUM_SERVICES = [
     id: 'concierge',
     name: '24/7 Travel Concierge',
     description: 'Dedicated concierge for reservations, special requests and itinerary changes.',
-    minPlan: 'elite',
+    minPlan: 'platinum',
     icon: 'Headphones'
   }
 ];
