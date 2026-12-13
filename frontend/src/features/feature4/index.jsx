@@ -480,6 +480,12 @@ export const Feature4Entry = ({ module = 'module1' }) => {
           <Link to="/dashboard/feature4/module2" style={{ ...buttonStyle, textDecoration: 'none', background: !isModule1 ? '#f59e0b' : '#23384d', color: !isModule1 ? '#111' : '#fff' }}>
             Module 2: Reports & Complaints
           </Link>
+          <Link to="/dashboard/feature4/module3" style={{ ...buttonStyle, textDecoration: 'none', background: '#23384d', color: '#fff' }}>
+            Module 3: Trip Planner
+          </Link>
+          <Link to="/dashboard/feature4/module4" style={{ ...buttonStyle, textDecoration: 'none', background: '#23384d', color: '#fff' }}>
+            Module 4: Safety Map
+          </Link>
         </div>
         {/* Tabs */}
         <div style={{
