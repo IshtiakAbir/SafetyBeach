@@ -273,23 +273,25 @@ const newTransactionId = () =>
 
 /**
  * POST /api/feature3/premium/subscribe
- * Protected. DEMO purchase with card or Nagad (simulated — no money moves).
- * Real bKash payments go through POST /premium/bkash/checkout instead.
+ * Protected. Purchase with bKash, card or Nagad through the built-in simulated payment gateway
+ * (no merchant keys needed — no real money moves). The optional real bKash gateway is at
+ * POST /premium/bkash/checkout and only works with bKash-issued merchant keys.
  */
 export const purchaseMembership = async (req, res, next) => {
   try {
     const { plan: planId, paymentMethod, card, wallet, preferences, autoRenew = true } = req.body || {};
     const plan = getPlan(planId);
     if (!plan) return res.status(400).json({ success: false, message: 'Please choose a valid membership plan.' });
-    if (paymentMethod === 'bkash') {
-      return res.status(400).json({ success: false, message: 'bKash payments are processed on the bKash payment page. Use "Pay with bKash".' });
-    }
 
     const quote = await computePurchase(req.user._id, plan);
     if (quote.error) return res.status(quote.status).json({ success: false, message: quote.error });
 
     const payment = processSimulatedPayment({ method: paymentMethod, card, wallet });
     if (!payment.ok) return res.status(payment.status).json({ success: false, message: payment.message });
+
+    // bKash-style transaction ID (10 uppercase characters, e.g. "9C4F1A7B2E")
+    const trxID = paymentMethod === 'bkash' ? crypto.randomBytes(5).toString('hex').toUpperCase() : newTransactionId();
+    const paidAt = new Date();
 
     const result = await activateMembership({
       userId: req.user._id,
@@ -300,17 +302,29 @@ export const purchaseMembership = async (req, res, next) => {
       autoRenew,
       payment: {
         method: paymentMethod,
-        transactionId: newTransactionId(),
+        transactionId: trxID,
+        trxID,
         maskedAccount: payment.maskedAccount,
-        paidAt: new Date(),
+        paidAt,
         gatewayMode: 'demo'
       }
     });
 
+    const methodName = { bkash: 'bKash', nagad: 'Nagad', card: 'Card' }[paymentMethod] || 'Payment';
     res.status(201).json({
       success: true,
       action: result.action,
-      message: `${result.message} (demo payment — no money was charged)`,
+      message: `${methodName} payment successful — ৳${quote.amountDue} paid. ${result.message}`,
+      receipt: {
+        method: paymentMethod,
+        methodName,
+        amount: quote.amountDue,
+        creditApplied: quote.creditApplied,
+        trxID,
+        maskedAccount: payment.maskedAccount,
+        paidAt,
+        planName: plan.name
+      },
       data: shapeMembership(result.membership.toObject())
     });
   } catch (error) {
@@ -561,7 +575,7 @@ export const cancelMembership = async (req, res, next) => {
           amount,
           refundTrxID: `RFD-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
           refundedAt: new Date(),
-          note: 'Demo refund (simulated payment)'
+          note: `Refunded to ${membership.payment?.maskedAccount || 'original payment method'}`
         };
       }
     }

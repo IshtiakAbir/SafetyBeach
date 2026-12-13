@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, CreditCard, Smartphone, Crown, Lock, ShieldCheck } from 'lucide-react';
 import Alert from '../../../components/ui/Alert';
 import Button from '../../../components/ui/Button';
-import { purchaseMembership, startBkashCheckout } from '../services/premiumApi';
+import { purchaseMembership } from '../services/premiumApi';
 import { input, label, pill, tabButton, taka } from './f3ui';
 
 const INTEREST_LABELS = {
@@ -26,7 +26,7 @@ const formatExpiry = (v) => {
   return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
 };
 
-export default function PremiumCheckoutModal({ plan, currentPlan, interests = [], bkash, onClose, onSuccess }) {
+export default function PremiumCheckoutModal({ plan, currentPlan, interests = [], onClose, onSuccess }) {
   const [method, setMethod] = useState('bkash');
   const [card, setCard] = useState({ number: '', expiry: '', cvc: '', name: '' });
   const [wallet, setWallet] = useState({ phone: '', pin: '' });
@@ -48,19 +48,9 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
     setError('');
     setSubmitting(true);
     try {
-      if (method === 'bkash') {
-        const res = await startBkashCheckout({
-          plan: plan.id,
-          preferences: currentPlan ? undefined : { interests: selectedInterests, budget, travelStyle },
-          autoRenew,
-        });
-        if (res?.bkashURL) {
-          // Hand over to bKash's own payment page (wallet number → OTP → PIN).
-          window.location.href = res.bkashURL;
-          return;
-        }
-        onSuccess(res); // upgrade fully covered by credit — nothing to pay
-        return;
+      // Ask once for permission to show a desktop notification when the payment succeeds.
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
       }
       const res = await purchaseMembership({
         plan: plan.id,
@@ -154,25 +144,14 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
             <Smartphone size={14} /> bKash
           </button>
           <button type="button" onClick={() => setMethod('card')} style={tabButton(method === 'card')}>
-            <CreditCard size={14} /> Card (demo)
+            <CreditCard size={14} /> Card
           </button>
           <button type="button" onClick={() => setMethod('nagad')} style={tabButton(method === 'nagad', '#f97316')}>
-            <Smartphone size={14} /> Nagad (demo)
+            <Smartphone size={14} /> Nagad
           </button>
         </div>
 
-        {method === 'bkash' ? (
-          <div style={{ padding: '0.85rem 1rem', borderRadius: 12, background: 'rgba(226,19,110,0.1)', border: '1px solid rgba(226,19,110,0.35)', color: '#f9a8d4', fontSize: '0.84rem', lineHeight: 1.55, marginBottom: '0.9rem' }}>
-            You will be taken to the official <strong>bKash payment page</strong> to enter your bKash number, OTP and PIN. The money is deducted only after you confirm there,
-            and you come back here automatically.
-            {bkash && !bkash.configured && (
-              <div style={{ marginTop: '0.5rem', color: '#fca5a5' }}>⚠️ bKash credentials are not set on the server yet (see backend/.env).</div>
-            )}
-            {bkash?.configured && bkash.mode === 'sandbox' && (
-              <div style={{ marginTop: '0.5rem', color: '#fcd34d' }}>Sandbox mode: use a bKash test wallet — real money is not moved.</div>
-            )}
-          </div>
-        ) : method === 'card' ? (
+        {method === 'card' ? (
           <div style={{ display: 'grid', gap: '0.7rem', marginBottom: '0.9rem' }}>
             <input
               style={input}
@@ -206,7 +185,11 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '0.7rem', marginBottom: '0.9rem' }}>
-            <input style={input} placeholder="Wallet number (01XXXXXXXXX)" value={wallet.phone} onChange={(e) => setWallet({ ...wallet, phone: e.target.value })} required />
+            <input
+              style={input}
+              placeholder={`${method === 'bkash' ? 'bKash' : 'Nagad'} number (01XXXXXXXXX)`}
+              inputMode="tel"
+              value={wallet.phone} onChange={(e) => setWallet({ ...wallet, phone: e.target.value })} required />
             <input
               style={input}
               type="password"
@@ -226,16 +209,14 @@ export default function PremiumCheckoutModal({ plan, currentPlan, interests = []
         <div style={{ display: 'grid' }}>
           <Button type="submit" variant="primary" icon={Lock} loading={submitting} disabled={submitting}>
             {submitting
-              ? method === 'bkash'
-                ? 'Opening bKash…'
-                : 'Processing payment…'
-              : `${method === 'bkash' ? 'Pay with bKash' : 'Pay (demo)'} ${isUpgrade ? '— unused days credited' : taka(plan.price)}`}
+              ? `Processing with ${method === 'bkash' ? 'bKash' : method === 'nagad' ? 'Nagad' : 'card'}…`
+              : `Pay with ${method === 'bkash' ? 'bKash' : method === 'nagad' ? 'Nagad' : 'card'} ${isUpgrade ? '— unused days credited' : taka(plan.price)}`}
           </Button>
         </div>
 
         <p style={{ margin: '0.8rem 0 0', fontSize: '0.74rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-          <ShieldCheck size={12} style={{ verticalAlign: 'middle' }} /> bKash is processed by bKash itself; SafetyBeach never sees your PIN. Card and Nagad are demo-only
-          (no money moves): test card 4242 4242 4242 4242, any future expiry, any CVC. Cancelling your membership refunds the amount you paid immediately.
+          <ShieldCheck size={12} style={{ verticalAlign: 'middle' }} /> Test payment gateway — no real money is charged. bKash/Nagad: any valid BD number + 4–5 digit PIN.
+          Test card: 4242 4242 4242 4242, any future expiry, any CVC. Your PIN and full card number are never stored. Cancelling refunds the amount paid immediately.
         </p>
       </form>
     </div>

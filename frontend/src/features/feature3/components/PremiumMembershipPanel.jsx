@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button';
 import Loader from '../../../components/ui/Loader';
 import { fetchPremiumPlans, fetchMyMembership, toggleMembershipAutoRenew, cancelMembership } from '../services/premiumApi';
 import PremiumCheckoutModal from './PremiumCheckoutModal';
+import PaymentNotification, { showDesktopNotification } from './PaymentNotification';
 import PremiumRecommendations from './PremiumRecommendations';
 import { PremiumDeals, PremiumServices } from './PremiumDealsServices';
 import { panel, pill, sectionTitle, tabButton, taka, STATUS_COLORS } from './f3ui';
@@ -26,7 +27,7 @@ export default function PremiumMembershipPanel({ onBookRide }) {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('plans');
   const [checkoutPlan, setCheckoutPlan] = useState(null);
-  const [bkash, setBkash] = useState(null);
+  const [paymentNotice, setPaymentNotice] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -44,7 +45,6 @@ export default function PremiumMembershipPanel({ onBookRide }) {
       setMembership(meRes?.data || null);
       setHistory(meRes?.history || []);
       setSavings(meRes?.savings || null);
-      setBkash(meRes?.bkash || null);
       if (switchTab) setTab(meRes?.isPremium ? 'recommendations' : 'plans');
     } catch (err) {
       setError(err.message || 'Unable to load premium membership.');
@@ -57,26 +57,29 @@ export default function PremiumMembershipPanel({ onBookRide }) {
     load(true);
   }, [load]);
 
-  // Result of the bKash payment page (bKash → backend callback → back here with ?payment=...)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const payment = params.get('payment');
-    if (!payment) return;
-    if (payment === 'success') {
-      flash(`bKash payment successful — ৳${params.get('amount') || ''} paid (TrxID ${params.get('trx') || '—'}). Your Premium benefits are active.`);
-    } else if (payment === 'cancelled') {
-      setError(params.get('msg') || 'You cancelled the bKash payment. No money was deducted.');
-    } else {
-      setError(params.get('msg') || 'The bKash payment failed. No money was deducted.');
-    }
-    window.history.replaceState({}, '', window.location.pathname);
-  }, []);
-
   const isPremium = Boolean(membership);
   const currentPlan = plans.find((p) => p.id === membership?.plan) || null;
 
   const handlePurchaseSuccess = (res) => {
     setCheckoutPlan(null);
+    const r = res?.receipt;
+    if (r) {
+      const title = `${r.methodName} payment successful`;
+      setPaymentNotice({
+        type: 'payment',
+        method: r.method,
+        title,
+        amount: r.amount,
+        rows: [
+          ['Plan', `Premium ${r.planName}`],
+          ['Paid from', r.maskedAccount],
+          ['Transaction ID', r.trxID],
+          ['Time', new Date(r.paidAt).toLocaleString()],
+          ...(r.creditApplied ? [['Credit used', `৳${r.creditApplied}`]] : []),
+        ],
+      });
+      showDesktopNotification(`✅ ${title}`, `৳${r.amount} paid for SafetyBeach Premium ${r.planName}. TrxID ${r.trxID}`);
+    }
     flash(res?.message || 'Membership activated!');
     load(true);
   };
@@ -97,6 +100,20 @@ export default function PremiumMembershipPanel({ onBookRide }) {
     if (!window.confirm(`Cancel your ${membership?.planName} membership now? Benefits stop immediately${paid ? ` and ৳${paid} will be refunded right away` : ''}.`)) return;
     try {
       const res = await cancelMembership();
+      const rf = res?.refund;
+      if (rf?.status === 'refunded') {
+        setPaymentNotice({
+          type: 'refund',
+          title: 'Refund successful',
+          amount: rf.amount,
+          rows: [
+            ['Refunded to', (rf.note || '').replace(/^Refunded to /, '') || 'Original payment method'],
+            ['Refund ID', rf.refundTrxID || '—'],
+            ['Time', new Date(rf.refundedAt).toLocaleString()],
+          ],
+        });
+        showDesktopNotification('↩️ Refund successful', `৳${rf.amount} refunded. Refund ID ${rf.refundTrxID}`);
+      }
       flash(res?.message);
       load(true);
     } catch (err) {
@@ -108,6 +125,7 @@ export default function PremiumMembershipPanel({ onBookRide }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <PaymentNotification notice={paymentNotice} onClose={() => setPaymentNotice(null)} />
       <Alert type="danger" message={error} onClose={() => setError('')} />
       <Alert type="success" message={notice} onClose={() => setNotice('')} />
 
@@ -310,7 +328,6 @@ export default function PremiumMembershipPanel({ onBookRide }) {
           plan={checkoutPlan}
           currentPlan={currentPlan}
           interests={interests}
-          bkash={bkash}
           onClose={() => setCheckoutPlan(null)}
           onSuccess={handlePurchaseSuccess}
         />
