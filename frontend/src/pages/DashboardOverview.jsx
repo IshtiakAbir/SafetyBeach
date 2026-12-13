@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, CloudSun, Compass, Map, LifeBuoy, ArrowRight, ChevronRight } from 'lucide-react';
+import { Waves, Heart, CloudSun, Compass, Map, LifeBuoy, ArrowRight, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { SERVICES } from '../config/services';
 import { fetchFavourites } from '../features/feature1/favourites/services/favouritesApi';
 
-const iconMap = { Heart, CloudSun, Compass, Map, LifeBuoy };
+const iconMap = { Heart, CloudSun, Compass, Map, LifeBuoy, Waves };
 
 const ServiceCard = ({ service }) => {
   const [hovered, setHovered] = useState(false);
@@ -364,3 +364,4 @@ export const DashboardOverview = () => {
 };
 
 export default DashboardOverview;
+

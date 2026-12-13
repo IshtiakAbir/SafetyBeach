@@ -86,14 +86,15 @@ async function fetchWithRetry(url) {
     }
 }
 
-async function loadWeather(location) {
-    const beach = BEACHES[location];
+async function loadWeather(location, coordinates, cacheKey, forecastHours) {
+    const beach = coordinates;
 
     const params = new URLSearchParams({
         latitude: String(beach.lat),
         longitude: String(beach.lon),
         current: CURRENT_FIELDS.join(','),
         hourly: HOURLY_FIELDS.join(','),
+        daily: 'sunrise,sunset',
         forecast_days: '2',
         timezone: 'GMT',
         wind_speed_unit: 'kmh',
@@ -139,7 +140,7 @@ async function loadWeather(location) {
             if (
                 !Number.isFinite(time) ||
                 time < now ||
-                time >= now + 24 * 60 * 60 * 1000
+                time >= now + forecastHours * 60 * 60 * 1000
             ) continue;
 
             forecast.push({
@@ -156,6 +157,16 @@ async function loadWeather(location) {
                 windGust: number(hourly.wind_gusts_10m?.[i])
             });
         }
+
+        const sunTimes = (raw.daily?.time || []).reduce((result, date, index) => {
+            const sunrise = parseTime(raw.daily?.sunrise?.[index]);
+            const sunset = parseTime(raw.daily?.sunset?.[index]);
+            result[date] = {
+                sunrise: Number.isFinite(sunrise) ? new Date(sunrise).toISOString() : null,
+                sunset: Number.isFinite(sunset) ? new Date(sunset).toISOString() : null
+            };
+            return result;
+        }, {});
 
         const nearestIndex = hourly?.time?.findIndex(
             time => parseTime(time) ===
@@ -190,10 +201,11 @@ async function loadWeather(location) {
                 visibility: number(hourly?.visibility?.[nearestIndex]),
                 uvIndex: number(hourly?.uv_index?.[nearestIndex])
             },
+            sunTimes,
             forecast
         };
 
-        cache.set(location, result);
+        if (cache.size >= 200) cache.delete(cache.keys().next().value); cache.set(cacheKey, result);
         return result;
 
     } catch (error) {
@@ -201,7 +213,7 @@ async function loadWeather(location) {
             `[WeatherSafety] ${location}: ${error.message}`
         );
 
-        const previous = cache.get(location);
+        const previous = cache.get(cacheKey);
 
         if (
             previous &&
@@ -218,12 +230,32 @@ async function loadWeather(location) {
     }
 }
 
-export async function getExtendedWeather(location) {
-    if (!Object.hasOwn(BEACHES, location)) {
+export async function getExtendedWeather(location, coordinates = null, options = {}) {
+    const forecastHours = Number.isInteger(options.forecastHours) && options.forecastHours > 24 && options.forecastHours <= 48
+        ? options.forecastHours
+        : 24;
+    const point = coordinates ??
+        (Object.hasOwn(BEACHES, location)
+            ? BEACHES[location]
+            : null);
+
+    if (
+        !point ||
+        !Number.isFinite(point.lat) ||
+        !Number.isFinite(point.lon) ||
+        Math.abs(point.lat) > 90 ||
+        Math.abs(point.lon) > 180
+    ) {
         return unavailable(location);
     }
 
-    const previous = cache.get(location);
+    const cacheKey = coordinates
+        ? JSON.stringify(forecastHours === 24
+            ? [location, point.lat, point.lon]
+            : [location, point.lat, point.lon, forecastHours])
+        : (forecastHours === 24 ? location : JSON.stringify([location, forecastHours]));
+
+    const previous = cache.get(cacheKey);
 
     if (
         previous &&
@@ -237,17 +269,17 @@ export async function getExtendedWeather(location) {
         };
     }
 
-    if (pending.has(location)) {
-        return pending.get(location);
+    if (pending.has(cacheKey)) {
+        return pending.get(cacheKey);
     }
 
-    const request = loadWeather(location);
+    const request = loadWeather(location, point, cacheKey, forecastHours);
 
-    pending.set(location, request);
+    pending.set(cacheKey, request);
 
     try {
         return await request;
     } finally {
-        pending.delete(location);
+        pending.delete(cacheKey);
     }
 }

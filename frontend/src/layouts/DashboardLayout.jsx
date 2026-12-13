@@ -16,7 +16,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { SERVICES } from '../config/services';
 
-const iconMap = { Heart, CloudSun, Compass, Map, LifeBuoy };
+const iconMap = { Heart, CloudSun, Compass, Map, LifeBuoy, Waves };
 
 export const DashboardLayout = () => {
   const { user, logout } = useAuth();
@@ -112,7 +112,7 @@ export const DashboardLayout = () => {
           </Link>
 
           {/* Desktop Service Nav Links */}
-          <nav className="dashboard-desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.15rem' }}>
+          <nav className="dashboard-desktop-nav dashboard-desktop-links" aria-label="Dashboard services" style={{ display: 'flex', alignItems: 'center', gap: '0.15rem', flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <NavLink
               to="/dashboard"
               end
@@ -454,6 +454,7 @@ export const DashboardLayout = () => {
         @media (min-width: 1025px) {
           .dashboard-mobile-menu-btn { display: none !important; }
         }
+        .dashboard-desktop-links::-webkit-scrollbar { display: none; }
       `}</style>
     </div>
   );

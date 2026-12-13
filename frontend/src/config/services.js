@@ -1,10 +1,50 @@
-/**
- * SafetyBeach — Centralized Service Configuration
+﻿/**
+ * SafetyBeach - Centralized Service Configuration
  * Edit this file to update service names, descriptions, images, and routes.
  * Team members: do NOT change the route or id values.
  */
 
 export const SERVICES = [
+  {
+    id: 'feature1-surfing',
+    title: 'Surfing & Marine Forecasts',
+    description: 'Explore coastal forecasts, marine conditions and official weather advisories.',
+    route: '/dashboard/feature1/surfing',
+    icon: 'Waves',
+    image: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=800&q=80',
+    heroImage: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=1400&q=85',
+    accentColor: '#0891b2',
+    gradientFrom: 'rgba(8,145,178,0.85)',
+    gradientTo: 'rgba(14,165,233,0.6)',
+    tagline: 'Understand coastal and marine conditions.',
+    cta: 'View Marine Forecasts',
+    highlights: [
+      'Dynamic beach selection',
+      'Weather and marine forecast data',
+      'Official BMD advisories',
+      'Database-backed forecast caching'
+    ]
+  },
+  {
+    id: 'feature1-navigation',
+    title: 'Map & Navigation',
+    description: 'Explore destinations, find road routes, estimate journey times and discover nearby facilities.',
+    route: '/dashboard/feature1/navigation',
+    icon: 'Map',
+    image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=800&q=80',
+    heroImage: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=1400&q=85',
+    accentColor: '#0369a1',
+    gradientFrom: 'rgba(3, 105, 161, 0.85)',
+    gradientTo: 'rgba(6, 182, 212, 0.6)',
+    tagline: 'Explore destinations and plan your journey.',
+    cta: 'Find Directions',
+    highlights: [
+      'Interactive OpenStreetMap',
+      'Dynamic location search',
+      'Road routes and journey estimates',
+      'Nearby facility information'
+    ]
+  },
   {
     id: 'feature1-weather-safety',
     title: 'Weather & Marine Safety',
@@ -111,3 +151,4 @@ export const SERVICES = [
     ],
   },
 ];
+
