@@ -49,16 +49,23 @@ import {
 
 const ICONS = { Car, Bike, Bus, Ship, Truck, Navigation };
 const BD_PHONE_REGEX = /^(?:\+?880|0)1[3-9]\d{8}$/;
-const POLL_MS = 20000;
+const POLL_MS = 5000; // check every 5s so the ~30s driver confirmation appears promptly
 
 const fmtTime = (d) =>
   new Date(d).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const BOOKING_TABS = [
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'past', label: 'Completed' },
-  { id: 'cancelled', label: 'Cancelled' },
-  { id: 'all', label: 'All' },
+  { id: 'active', label: 'My Bookings' },
+  { id: 'cancelled', label: 'Cancellation History' },
+];
+
+const DEFAULT_REASONS = [
+  'Change of travel plans',
+  'Booked by mistake',
+  'Found another ride',
+  'Wrong pickup time or location',
+  'Driver is taking too long',
+  'Weather or safety concerns',
 ];
 
 export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = '' }) {
@@ -82,7 +89,12 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
 
   const [bookings, setBookings] = useState([]);
   const [stats, setStats] = useState(null);
-  const [bookingTab, setBookingTab] = useState('upcoming');
+  const [bookingTab, setBookingTab] = useState('active');
+  const [cancelReasons, setCancelReasons] = useState(DEFAULT_REASONS);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState(DEFAULT_REASONS[0]);
+  const [cancelOther, setCancelOther] = useState('');
+  const [cancelling, setCancelling] = useState(false);
   const [loadingBookings, setLoadingBookings] = useState(false);
 
   const [error, setError] = useState('');
@@ -127,6 +139,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
       const res = await fetchMyBookings(tab);
       setBookings(res?.data || []);
       setStats(res?.stats || null);
+      if (res?.cancellationReasons?.length) setCancelReasons(res.cancellationReasons);
     } catch (err) {
       showError(err.message || 'Unable to load your bookings.', 'list');
     } finally {
@@ -242,8 +255,8 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
       setTimeout(() => confirmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
       setQuote(null);
       setNotes('');
-      setBookingTab('upcoming');
-      loadBookings('upcoming');
+      setBookingTab('active');
+      loadBookings('active');
     } catch (err) {
       showError(err.message || 'Booking failed.', 'quote');
       if (err?.data?.code === 'PRIORITY_ONLY' || err?.data?.code === 'FULLY_BOOKED') handleGetQuote();
@@ -252,15 +265,29 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
     }
   };
 
-  const handleCancel = async (b) => {
-    // eslint-disable-next-line no-alert
-    if (!window.confirm(`Cancel booking ${b.bookingRef}?`)) return;
+  const openCancel = (b) => {
+    setCancelTarget(b);
+    setCancelReason(cancelReasons[0]);
+    setCancelOther('');
+  };
+
+  const confirmCancel = async () => {
+    const reason = cancelReason === 'Other' ? cancelOther.trim() : cancelReason;
+    if (reason.length < 3) {
+      showError('Please type a reason for cancelling.', 'list');
+      return;
+    }
+    setCancelling(true);
     try {
-      const res = await cancelVehicleBooking(b._id);
-      flash(res?.message || 'Booking cancelled.');
+      const res = await cancelVehicleBooking(cancelTarget._id, reason);
+      setCancelTarget(null);
+      if (lastBooking?._id === cancelTarget._id) setLastBooking(null);
+      flash(`${res?.message || 'Booking cancelled.'} It has moved to Cancellation History.`);
       loadBookings(bookingTab);
     } catch (err) {
       showError(err.message || 'Could not cancel booking.', 'list');
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -552,14 +579,14 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
         {errorPlace === 'list' && <Alert type="danger" message={error} onClose={() => setError('')} />}
         {hasPending && (
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.8rem', color: '#fcd34d' }}>
-            A booking is waiting for a driver — this list refreshes automatically every 20 seconds.
+            A booking is waiting for a driver — it will be confirmed within about 30 seconds. This list updates automatically.
           </p>
         )}
         {stats && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
             <Stat label="Total bookings" value={stats.totalBookings} />
-            <Stat label="Upcoming" value={stats.upcoming} />
-            <Stat label="Completed" value={stats.completed} />
+            <Stat label="Active" value={stats.active ?? 0} />
+            <Stat label="Cancelled" value={stats.cancelled ?? 0} color="#f87171" />
             <Stat label="Total spent" value={taka(stats.totalSpent)} />
             <Stat label="Premium savings" value={taka(stats.totalSaved)} color="#fbbf24" />
           </div>
@@ -568,7 +595,9 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
         {loadingBookings ? (
           <Loader message="Loading bookings..." />
         ) : bookings.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No bookings in this list yet.</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+            {bookingTab === 'cancelled' ? 'You have not cancelled any bookings.' : 'No active bookings. Book a vehicle above.'}
+          </p>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '0.9rem' }}>
             {bookings.map((b) => (
@@ -599,9 +628,20 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
                       <Car size={12} style={{ verticalAlign: 'middle' }} /> {b.driver.name} · {b.driver.phone} · {b.driver.vehiclePlate}
                     </div>
                   ) : (
-                    b.status === 'pending' && <div style={{ color: '#fcd34d' }}>Assigning a driver…</div>
+                    b.status === 'pending' && <div style={{ color: '#fcd34d' }}>Assigning a driver… (about 30 seconds)</div>
                   )}
                 </div>
+                {b.status === 'cancelled' && (
+                  <div style={{ marginTop: '0.6rem', padding: '0.6rem 0.75rem', borderRadius: 10, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', fontSize: '0.8rem', color: '#fca5a5', lineHeight: 1.55 }}>
+                    <strong>Cancelled</strong>
+                    {b.cancelledAt ? ` on ${fmtTime(b.cancelledAt)}` : ''}
+                    {b.cancelledBy ? ` by ${b.cancelledBy}` : ''}
+                    <br />
+                    Reason: {b.cancellationReason || 'Not given'}
+                    <br />
+                    {b.fare.cancellationFee > 0 ? `Late cancellation fee: ${taka(b.fare.cancellationFee)}` : 'No cancellation fee'}
+                  </div>
+                )}
                 <StatusTimeline history={b.statusHistory} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.65rem' }}>
                   <span style={{ fontWeight: 800, color: '#fff' }}>
@@ -609,7 +649,7 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
                     {b.fare.cancellationFee > 0 && <span style={{ fontSize: '0.75rem', color: '#f87171' }}> (fee {taka(b.fare.cancellationFee)})</span>}
                   </span>
                   {['pending', 'confirmed'].includes(b.status) && (
-                    <Button variant="ghost" size="sm" icon={XCircle} onClick={() => handleCancel(b)}>
+                    <Button variant="ghost" size="sm" icon={XCircle} onClick={() => openCancel(b)}>
                       Cancel
                     </Button>
                   )}
@@ -619,6 +659,51 @@ export default function VehicleBookingPanel({ onUpgrade, initialDestinationId = 
           </div>
         )}
       </div>
+
+      {cancelTarget && (
+        <div
+          onClick={() => !cancelling && setCancelTarget(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 500, background: 'rgba(2,6,12,0.75)', backdropFilter: 'blur(6px)', display: 'grid', placeItems: 'center', padding: '1rem' }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{ ...panel, width: '100%', maxWidth: 460, background: '#0f1d2e', borderColor: 'rgba(239,68,68,0.45)' }}>
+            <h3 style={sectionTitle}>
+              <XCircle size={19} color="#f87171" /> Cancel booking {cancelTarget.bookingRef}?
+            </h3>
+            <p style={{ margin: '0 0 0.9rem', color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
+              {cancelTarget.vehicleLabel} · {cancelTarget.pickup.name} → {cancelTarget.destination.name} · {cancelTarget.pickupDate} at {cancelTarget.pickupTime}
+            </p>
+            <label style={label}>Why are you cancelling?</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.8rem' }}>
+              {[...cancelReasons, 'Other'].map((r) => (
+                <label key={r} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.86rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                  <input type="radio" name="cancel-reason" checked={cancelReason === r} onChange={() => setCancelReason(r)} /> {r}
+                </label>
+              ))}
+            </div>
+            {cancelReason === 'Other' && (
+              <input
+                style={{ ...input, marginBottom: '0.8rem' }}
+                maxLength={200}
+                placeholder="Type your reason"
+                value={cancelOther}
+                onChange={(e) => setCancelOther(e.target.value)}
+                autoFocus
+              />
+            )}
+            <p style={{ margin: '0 0 1rem', fontSize: '0.76rem', color: 'var(--text-dim)' }}>
+              Cancelling less than 2 hours before pickup costs 20% of the fare (free for Voyager and higher Premium plans).
+            </p>
+            <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end' }}>
+              <Button variant="ghost" onClick={() => setCancelTarget(null)} disabled={cancelling}>
+                Keep booking
+              </Button>
+              <Button variant="primary" icon={XCircle} onClick={confirmCancel} loading={cancelling} disabled={cancelling}>
+                Cancel booking
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -636,7 +721,12 @@ function StatusTimeline({ history = [] }) {
           <span style={{ color: 'var(--text-secondary)' }}>
             <strong style={{ color: STATUS_COLORS[h.status] || '#fff', textTransform: 'capitalize' }}>{h.status}</strong>
             {h.at ? ` · ${fmtTime(h.at)}` : ''}
-            {h.note ? <span style={{ color: 'var(--text-dim)' }}> — {h.note}</span> : null}
+            {h.by ? (
+              <>
+                {' '}· by <span style={{ color: '#fff' }}>{h.by}</span>
+              </>
+            ) : null}
+            {h.note ? <div style={{ color: 'var(--text-dim)' }}>{h.note}</div> : null}
           </span>
         </div>
       ))}
@@ -673,7 +763,7 @@ function BookingConfirmation({ booking }) {
         <br />
         {booking.driver?.name
           ? `Driver: ${booking.driver.name} (${booking.driver.phone}), ${booking.driver.vehiclePlate}.`
-          : 'A driver will be assigned within a couple of minutes.'}
+          : 'A driver will be assigned within about 30 seconds — watch My Bookings below.'}
         <br />
         Fare: <strong style={{ color: '#fff' }}>{taka(booking.fare.total)}</strong>
       </div>

@@ -83,32 +83,39 @@ const getSlotAvailability = async (vehicleType, date, time, isPremium) => {
   };
 };
 
+const DISPATCH = 'SafetyBeach Dispatch';
+
+export const CANCELLATION_REASONS = [
+  'Change of travel plans',
+  'Booked by mistake',
+  'Found another ride',
+  'Wrong pickup time or location',
+  'Driver is taking too long',
+  'Weather or safety concerns'
+];
+
 /**
- * Moves bookings through their lifecycle (simulated dispatch):
- *  - pending → confirmed (driver assigned) after a short wait (premium bookings are confirmed instantly)
- *  - confirmed → completed once pickup time + trip duration has passed
+ * Simulated dispatch: a pending booking is confirmed by SafetyBeach Dispatch about
+ * 30 seconds after it was placed, when the nearest available driver accepts it.
+ * (Premium bookings are confirmed instantly at creation — priority booking.)
  */
 const refreshBookingLifecycle = async (filter) => {
-  const now = Date.now();
-  const autoConfirmBefore = new Date(now - BOOKING_RULES.standardAutoConfirmMinutes * 60000);
-
-  const pending = await F3VehicleBooking.find({ ...filter, status: 'pending', createdAt: { $lte: autoConfirmBefore } });
+  const waitMs = BOOKING_RULES.standardAutoConfirmSeconds * 1000;
+  const pending = await F3VehicleBooking.find({ ...filter, status: 'pending', createdAt: { $lte: new Date(Date.now() - waitMs) } });
   for (const booking of pending) {
     const driver = pickDriver(booking.vehicleType, booking.bookingRef);
+    const confirmedAt = new Date(booking.createdAt.getTime() + waitMs);
     booking.status = 'confirmed';
-    if (driver) booking.driver = { ...driver, assignedAt: new Date() };
-    booking.statusHistory.push({ status: 'confirmed', note: driver ? `Driver ${driver.name} assigned` : 'Booking confirmed' });
+    if (driver) booking.driver = { ...driver, assignedAt: confirmedAt };
+    booking.statusHistory.push({
+      status: 'confirmed',
+      by: DISPATCH,
+      note: driver
+        ? `Nearest available ${booking.vehicleLabel} driver, ${driver.name} (${driver.vehiclePlate}), accepted your ride`
+        : 'A driver accepted your ride',
+      at: confirmedAt
+    });
     await booking.save();
-  }
-
-  const confirmed = await F3VehicleBooking.find({ ...filter, status: 'confirmed', pickupDateTime: { $lte: new Date(now) } });
-  for (const booking of confirmed) {
-    const endsAt = booking.pickupDateTime.getTime() + (booking.route?.durationMins || 0) * 60000;
-    if (endsAt <= now) {
-      booking.status = 'completed';
-      booking.statusHistory.push({ status: 'completed', note: 'Trip completed', at: new Date(endsAt) });
-      await booking.save();
-    }
   }
 };
 
@@ -310,17 +317,27 @@ export const createBooking = async (req, res, next) => {
       driver: driver ? { ...driver, assignedAt: new Date() } : undefined,
       statusHistory: isPremium
         ? [
-            { status: 'pending', note: 'Booking placed (priority)' },
-            { status: 'confirmed', note: `Priority booking — driver ${driver?.name || ''} assigned instantly`.trim() }
+            { status: 'pending', by: `${req.user.name || 'Traveller'} (you)`, note: 'Booking placed as a Premium priority booking' },
+            {
+              status: 'confirmed',
+              by: DISPATCH,
+              note: `Priority booking for Premium members — ${driver?.name || 'a driver'}${driver ? ` (${driver.vehiclePlate})` : ''} assigned instantly`
+            }
           ]
-        : [{ status: 'pending', note: `Booking placed — waiting for a driver (about ${BOOKING_RULES.standardAutoConfirmMinutes} min)` }]
+        : [
+            {
+              status: 'pending',
+              by: `${req.user.name || 'Traveller'} (you)`,
+              note: `Booking placed — waiting for the nearest driver to accept (about ${BOOKING_RULES.standardAutoConfirmSeconds} seconds)`
+            }
+          ]
     });
 
     res.status(201).json({
       success: true,
       message: isPremium
         ? `Priority booking confirmed! ${driver?.name || 'Your driver'} has been assigned.`
-        : 'Booking received. A driver will be assigned shortly.',
+        : `Booking received. A driver will be assigned within ${BOOKING_RULES.standardAutoConfirmSeconds} seconds.`,
       data: booking
     });
   } catch (error) {
@@ -336,13 +353,12 @@ export const getMyBookings = async (req, res, next) => {
   try {
     await refreshBookingLifecycle({ user: req.user._id });
 
+    // Two lists: active bookings (pending / confirmed) and the cancellation history.
     const filter = { user: req.user._id };
-    const { status } = req.query;
-    if (status === 'upcoming') filter.status = { $in: ACTIVE_STATUSES };
-    else if (status === 'past') filter.status = 'completed';
-    else if (status === 'cancelled') filter.status = 'cancelled';
+    filter.status = req.query.status === 'cancelled' ? 'cancelled' : { $in: ACTIVE_STATUSES };
 
-    const bookings = await F3VehicleBooking.find(filter).sort({ pickupDateTime: -1 }).limit(50).lean();
+    const sort = req.query.status === 'cancelled' ? { cancelledAt: -1 } : { createdAt: -1 };
+    const bookings = await F3VehicleBooking.find(filter).sort(sort).limit(50).lean();
 
     const stats = await F3VehicleBooking.aggregate([
       { $match: { user: req.user._id } },
@@ -350,10 +366,12 @@ export const getMyBookings = async (req, res, next) => {
         $group: {
           _id: null,
           totalBookings: { $sum: 1 },
-          upcoming: { $sum: { $cond: [{ $in: ['$status', ACTIVE_STATUSES] }, 1, 0] } },
-          completed: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } },
-          totalSpent: { $sum: { $cond: [{ $ne: ['$status', 'cancelled'] }, '$fare.total', 0] } },
-          totalSaved: { $sum: { $cond: [{ $ne: ['$status', 'cancelled'] }, '$fare.premiumDiscount', 0] } }
+          active: { $sum: { $cond: [{ $in: ['$status', ACTIVE_STATUSES] }, 1, 0] } },
+          cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+          totalSpent: {
+            $sum: { $cond: [{ $in: ['$status', ACTIVE_STATUSES] }, '$fare.total', { $ifNull: ['$fare.cancellationFee', 0] }] }
+          },
+          totalSaved: { $sum: { $cond: [{ $in: ['$status', ACTIVE_STATUSES] }, '$fare.premiumDiscount', 0] } }
         }
       }
     ]);
@@ -365,9 +383,10 @@ export const getMyBookings = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      autoConfirmMinutes: BOOKING_RULES.standardAutoConfirmMinutes,
+      autoConfirmSeconds: BOOKING_RULES.standardAutoConfirmSeconds,
+      cancellationReasons: CANCELLATION_REASONS,
       total: bookings.length,
-      stats: stats[0] ? { ...stats[0], _id: undefined } : { totalBookings: 0, upcoming: 0, completed: 0, totalSpent: 0, totalSaved: 0 },
+      stats: stats[0] ? { ...stats[0], _id: undefined } : { totalBookings: 0, active: 0, cancelled: 0, totalSpent: 0, totalSaved: 0 },
       data: bookings
     });
   } catch (error) {
@@ -418,6 +437,13 @@ export const cancelBooking = async (req, res, next) => {
     if (booking.pickupDateTime.getTime() <= Date.now()) {
       return res.status(400).json({ success: false, message: 'This trip has already started and can no longer be cancelled.' });
     }
+    const reason = String(req.body?.reason || '').trim().slice(0, 200);
+    if (reason.length < 3) {
+      return res.status(400).json({ success: false, message: 'Please choose or type a reason for cancelling.' });
+    }
+    const cancelledBy = req.user.role === 'admin' && booking.user.toString() !== req.user._id.toString()
+      ? `${req.user.name || 'Admin'} (admin)`
+      : `${req.user.name || 'Traveller'} (you)`;
 
     const { plan } = await getMembershipContext(req.user._id);
     const freeCancellationPerk = plan && plan.tierRank >= PREMIUM_PLANS.voyager.tierRank;
@@ -428,11 +454,13 @@ export const cancelBooking = async (req, res, next) => {
 
     booking.status = 'cancelled';
     booking.cancelledAt = new Date();
-    booking.cancellationReason = String(req.body?.reason || '').trim().slice(0, 200);
+    booking.cancellationReason = reason;
+    booking.cancelledBy = cancelledBy;
     booking.fare.cancellationFee = cancellationFee;
     booking.statusHistory.push({
       status: 'cancelled',
-      note: cancellationFee ? `Cancelled by traveller — late fee ৳${cancellationFee}` : 'Cancelled by traveller — free of charge'
+      by: cancelledBy,
+      note: `Reason: ${reason}${cancellationFee ? ` · late cancellation fee ৳${cancellationFee}` : ' · free of charge'}`
     });
     await booking.save();
 

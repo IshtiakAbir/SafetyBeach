@@ -9,9 +9,11 @@ Travellers book a vehicle by choosing **vehicle type, pickup location, destinati
 | GET | `/api/feature3/vehicles/locations` | Public | Pickup/destination points (shared `locations` + `f3_facility_points`) |
 | POST | `/api/feature3/vehicles/quote` | JWT | Real road route (**OSRM external API**) + fare & availability for every valid vehicle |
 | POST | `/api/feature3/vehicles/bookings` | JWT | Create booking |
-| GET | `/api/feature3/vehicles/bookings?status=upcoming\|past\|cancelled` | JWT | My bookings + stats |
+| GET | `/api/feature3/vehicles/bookings` / `?status=cancelled` | JWT | Active bookings (pending/confirmed) or the cancellation history + stats |
 | GET | `/api/feature3/vehicles/bookings/:id` | JWT | Booking details |
-| PATCH | `/api/feature3/vehicles/bookings/:id/cancel` | JWT | Cancel (late fee 20% < 2h before pickup, waived for Voyager/Elite) |
+| PATCH | `/api/feature3/vehicles/bookings/:id/cancel` | JWT | Cancel with a required `reason` (late fee 20% < 2h before pickup, waived for Voyager+) |
+
+Lifecycle: **pending** (placed by the traveller) → **confirmed** by SafetyBeach Dispatch ~30 s later with a driver (instant for Premium) → optionally **cancelled** by the traveller with a reason. Every `statusHistory` entry records who made the change (`by`) and why (`note`).
 
 Rules: pickup ≥ 30 min from now and ≤ 60 days ahead (Bangladesh time), passengers ≤ vehicle seats, valid BD mobile number,
 speedboats only on island/jetty routes, 20% night surcharge 22:00–05:59, hourly capacity per vehicle type.

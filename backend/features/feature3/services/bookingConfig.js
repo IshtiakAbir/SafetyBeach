@@ -110,7 +110,7 @@ export const NIGHT_SURCHARGE_PCT = 20;
 export const BOOKING_RULES = {
   minLeadMinutes: 30, // pickup must be at least 30 minutes from now
   maxAdvanceDays: 60, // can book up to 60 days ahead
-  standardAutoConfirmMinutes: 2, // standard bookings wait for a driver; premium get one instantly
+  standardAutoConfirmSeconds: 30, // standard bookings wait ~30s for a driver; premium get one instantly
   freeCancellationHoursStandard: 2, // standard: free cancellation until 2h before pickup
   lateCancellationFeePct: 20
 };
