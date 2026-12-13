@@ -12,6 +12,8 @@ import {
   ClipboardCheck,
   AlertTriangle,
   Route,
+  Car,
+  Crown,
 } from 'lucide-react';
 import { SERVICES } from '../../config/services';
 import { useAuth } from '../../auth/AuthContext';
@@ -23,6 +25,8 @@ import GuideDetailModal from './components/GuideDetailModal';
 import EmergencyContactsPanel from './components/EmergencyContactsPanel';
 import CreateGuideModal from './components/CreateGuideModal';
 import TravelCalculatorPanel from './components/TravelCalculatorPanel';
+import VehicleBookingPanel from './components/VehicleBookingPanel';
+import PremiumMembershipPanel from './components/PremiumMembershipPanel';
 import {
   fetchSafetyGuides,
   fetchEmergencyContacts,
@@ -33,6 +37,46 @@ import {
 } from './services/safetyApi';
 
 const service = SERVICES.find((s) => s.id === 'feature3');
+
+// Hero copy & switcher config for all four Feature 3 modules
+const MODULES = {
+  calculator: {
+    label: 'Distance & Time Calculator',
+    badge: 'Travel Distance & Journey Time Calculator',
+    title: 'Plan Coastal Distances & Travel Times',
+    description:
+      'Calculate estimated distances, journey durations across transport modes, and discover nearby hotels, hospitals, transport hubs, and restaurants.',
+    icon: Route,
+    gradient: 'linear-gradient(135deg, #10b981, #059669)',
+  },
+  safety: {
+    label: 'Safety Guide & Hotlines',
+    badge: 'Beach Safety Guide',
+    title: 'Enjoy the Beach, Stay Safe',
+    description:
+      'Essential emergency response instructions, swimming & rip-current precautions, pre-visit preparation checklist, and 24/7 lifeguard hotlines.',
+    icon: LifeBuoy,
+    gradient: 'linear-gradient(135deg, #0284c7, #06b6d4)',
+  },
+  booking: {
+    label: 'Book a Vehicle',
+    badge: 'Vehicle Booking System',
+    title: 'Book Your Ride Along the Coast',
+    description:
+      'Choose a vehicle type, pickup location, destination, date and time. Real road distances come from the OSRM routing API, with live fares and availability.',
+    icon: Car,
+    gradient: 'linear-gradient(135deg, #6366f1, #38bdf8)',
+  },
+  premium: {
+    label: 'Premium Membership',
+    badge: 'Premium Membership',
+    title: 'Unlock SafetyBeach Premium',
+    description:
+      'Personalized AI travel recommendations, special discounts on hotels and restaurants, priority vehicle booking, and exclusive premium travel services.',
+    icon: Crown,
+    gradient: 'linear-gradient(135deg, #f59e0b, #d97706)',
+  },
+};
 
 const CATEGORY_TABS = [
   { id: 'all', label: 'All Guides', icon: LifeBuoy },
@@ -45,7 +89,13 @@ const CATEGORY_TABS = [
 export const Feature3Entry = () => {
   const { user } = useAuth();
   const [imgError, setImgError] = useState(false);
-  const [activeModule, setActiveModule] = useState('calculator'); // 'calculator' | 'safety'
+  const [activeModule, setActiveModule] = useState(() => {
+    const m = new URLSearchParams(window.location.search).get('module');
+    return ['calculator', 'safety', 'booking', 'premium'].includes(m) ? m : 'calculator';
+  }); // 'calculator' | 'safety' | 'booking' | 'premium'
+  const [bookingDestinationId, setBookingDestinationId] = useState('');
+  const activeMeta = MODULES[activeModule];
+  const ActiveIcon = activeMeta.icon;
 
   const [guides, setGuides] = useState([]);
   const [contacts, setContacts] = useState([]);
@@ -239,10 +289,8 @@ export const Feature3Entry = () => {
                 marginBottom: '0.85rem',
               }}
             >
-              {activeModule === 'calculator' ? <Route size={14} /> : <LifeBuoy size={14} />}
-              {activeModule === 'calculator'
-                ? 'Travel Distance & Journey Time Calculator'
-                : 'Beach Safety Guide'}
+              <ActiveIcon size={14} />
+              {activeMeta.badge}
             </div>
             <h1
               style={{
@@ -253,14 +301,10 @@ export const Feature3Entry = () => {
                 fontFamily: 'var(--font-heading)',
               }}
             >
-              {activeModule === 'calculator'
-                ? 'Plan Coastal Distances & Travel Times'
-                : 'Enjoy the Beach, Stay Safe'}
+              {activeMeta.title}
             </h1>
             <p style={{ margin: 0, fontSize: '0.98rem', color: 'rgba(255,255,255,0.74)', maxWidth: '620px', lineHeight: 1.6 }}>
-              {activeModule === 'calculator'
-                ? 'Calculate estimated distances, journey durations across transport modes, and discover nearby hotels, hospitals, transport hubs, and restaurants.'
-                : 'Essential emergency response instructions, swimming & rip-current precautions, pre-visit preparation checklist, and 24/7 lifeguard hotlines.'}
+              {activeMeta.description}
             </p>
           </div>
 
@@ -277,46 +321,33 @@ export const Feature3Entry = () => {
                 flexWrap: 'wrap',
               }}
             >
-              <button
-                type="button"
-                onClick={() => setActiveModule('calculator')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.58rem 1rem',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: activeModule === 'calculator' ? 'linear-gradient(135deg, #10b981, #059669)' : 'transparent',
-                  color: activeModule === 'calculator' ? '#fff' : '#cbd5e1',
-                  fontWeight: '700',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                }}
-              >
-                <Route size={16} />
-                Distance &amp; Time Calculator
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveModule('safety')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.58rem 1rem',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: activeModule === 'safety' ? 'linear-gradient(135deg, #0284c7, #06b6d4)' : 'transparent',
-                  color: activeModule === 'safety' ? '#fff' : '#cbd5e1',
-                  fontWeight: '700',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                }}
-              >
-                <LifeBuoy size={16} />
-                Safety Guide &amp; Hotlines
-              </button>
+              {Object.entries(MODULES).map(([id, mod]) => {
+                const Icon = mod.icon;
+                const active = activeModule === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveModule(id)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '0.58rem 1rem',
+                      borderRadius: '10px',
+                      border: 'none',
+                      background: active ? mod.gradient : 'transparent',
+                      color: active ? '#fff' : '#cbd5e1',
+                      fontWeight: '700',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Icon size={16} />
+                    {mod.label}
+                  </button>
+                );
+              })}
             </div>
 
             {activeModule === 'safety' && (
@@ -337,6 +368,19 @@ export const Feature3Entry = () => {
       <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '1.5rem 2rem 5rem' }}>
         {activeModule === 'calculator' ? (
           <TravelCalculatorPanel />
+        ) : activeModule === 'booking' ? (
+          <VehicleBookingPanel
+            initialDestinationId={bookingDestinationId}
+            onUpgrade={() => setActiveModule('premium')}
+          />
+        ) : activeModule === 'premium' ? (
+          <PremiumMembershipPanel
+            onBookRide={(place) => {
+              setBookingDestinationId(`loc_${place.id}`);
+              setActiveModule('booking');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         ) : (
           <>
             <Alert type="danger" message={error} onClose={() => setError('')} />
