@@ -27,7 +27,7 @@ speedboats only on island/jetty routes, 20% night surcharge 22:00–05:59, hourl
 | PATCH | `/api/feature3/premium/me/preferences` | Premium | Save interests, budget, travel style |
 | PATCH | `/api/feature3/premium/me/auto-renew` | Premium | Toggle auto-renew |
 | POST | `/api/feature3/premium/me/cancel` | Premium | Cancel membership + **instant refund** (bKash Refund API) |
-| GET | `/api/feature3/premium/recommendations` | Premium | Personalized AI travel recommendations + day plan |
+| GET | `/api/feature3/premium/recommendations` | JWT | Full personalized AI recommendations + day plan for members; free preview (weather + top 2 picks) for others |
 | GET | `/api/feature3/premium/deals?category=Hotel\|Restaurant` | JWT | Hotel/restaurant discount codes (locked preview for non-members) |
 | GET/POST | `/api/feature3/premium/services/requests` | Premium | Request premium travel services (airport pickup, guide, lifeguard, charter…) |
 | PATCH | `/api/feature3/premium/services/requests/:id/cancel` | JWT | Cancel a service request |

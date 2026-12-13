@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Sparkles, CloudSun, Wind, Droplets, Sun, MapPin, Save, Wand2, Lightbulb, Car, Clock } from 'lucide-react';
+import { Sparkles, CloudSun, Wind, Droplets, Sun, MapPin, Save, Wand2, Lightbulb, Car, Clock, Crown, Lock } from 'lucide-react';
 import Alert from '../../../components/ui/Alert';
 import Button from '../../../components/ui/Button';
 import Loader from '../../../components/ui/Loader';
@@ -24,12 +24,39 @@ const VEHICLE_NAMES = {
   chander_gari: 'Chander Gari (Open Jeep)',
 };
 
-export default function PremiumRecommendations({ membership, onMembershipUpdate, onBookRide }) {
+function UpgradeBanner({ text, onUpgrade }) {
+  return (
+    <div
+      style={{
+        ...panel,
+        borderColor: 'rgba(251,191,36,0.45)',
+        background: 'rgba(251,191,36,0.07)',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: '1rem',
+        flexWrap: 'wrap',
+      }}
+    >
+      <span style={{ color: '#fcd34d', fontSize: '0.9rem', flex: 1, minWidth: 240 }}>
+        <Crown size={15} style={{ verticalAlign: 'middle' }} /> {text}
+      </span>
+      {onUpgrade && (
+        <Button variant="primary" size="sm" icon={Crown} onClick={onUpgrade}>
+          Upgrade
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export default function PremiumRecommendations({ isPremium = true, membership, onMembershipUpdate, onBookRide, onUpgrade }) {
   const prefs = membership?.preferences || {};
   const [interests, setInterests] = useState(prefs.interests?.length ? prefs.interests : ['beaches', 'food']);
   const [budget, setBudget] = useState(prefs.budget || 'moderate');
   const [travelStyle, setTravelStyle] = useState(prefs.travelStyle || 'couple');
   const [data, setData] = useState(null);
+  const [preview, setPreview] = useState(!isPremium);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +68,7 @@ export default function PremiumRecommendations({ membership, onMembershipUpdate,
     try {
       const res = await fetchRecommendations(opts);
       setData(res?.data || null);
+      setPreview(Boolean(res?.preview));
     } catch (err) {
       setError(err.message || 'Could not generate recommendations.');
     } finally {
@@ -76,6 +104,13 @@ export default function PremiumRecommendations({ membership, onMembershipUpdate,
       <Alert type="danger" message={error} onClose={() => setError('')} />
       <Alert type="success" message={notice} onClose={() => setNotice('')} />
 
+      {preview && (
+        <UpgradeBanner
+          text="Free preview: you can see live weather and your top 2 picks. Premium unlocks the full ranked list, your AI day plan, smart tips and saved preferences."
+          onUpgrade={onUpgrade}
+        />
+      )}
+
       <div style={panel}>
         <h3 style={sectionTitle}>
           <Wand2 size={19} color="#a78bfa" /> Personalize your recommendations
@@ -108,9 +143,11 @@ export default function PremiumRecommendations({ membership, onMembershipUpdate,
           <Button variant="primary" icon={Sparkles} onClick={() => generate({ interests, budget, travelStyle })} loading={loading} disabled={loading}>
             Generate
           </Button>
-          <Button variant="secondary" icon={Save} onClick={savePrefs} loading={saving} disabled={saving}>
-            Save as my preferences
-          </Button>
+          {isPremium && (
+            <Button variant="secondary" icon={Save} onClick={savePrefs} loading={saving} disabled={saving}>
+              Save as my preferences
+            </Button>
+          )}
         </div>
       </div>
 
@@ -156,6 +193,20 @@ export default function PremiumRecommendations({ membership, onMembershipUpdate,
               </p>
             </div>
           </div>
+
+          {data.lockedDayPlan && (
+            <div style={{ ...panel, textAlign: 'center' }}>
+              <h3 style={{ ...sectionTitle, justifyContent: 'center' }}>
+                <Clock size={19} color="#10b981" /> Your AI day plan <Lock size={15} color="#fbbf24" />
+              </h3>
+              <p style={{ color: 'var(--text-muted)', margin: '0 0 0.9rem', fontSize: '0.88rem' }}>
+                A morning-to-sunset plan built from your interests and today&apos;s weather is included with every Premium plan.
+              </p>
+              <Button variant="primary" size="sm" icon={Crown} onClick={onUpgrade}>
+                Unlock day plan
+              </Button>
+            </div>
+          )}
 
           {data.dayPlan.length > 0 && (
             <div style={panel}>
@@ -211,6 +262,20 @@ export default function PremiumRecommendations({ membership, onMembershipUpdate,
                       )}
                     </div>
                   </div>
+                ))}
+                {Array.from({ length: data.lockedPicks || 0 }).slice(0, 6).map((_, i) => (
+                  <button
+                    key={`locked-${i}`}
+                    type="button"
+                    onClick={onUpgrade}
+                    style={{ ...panel, minHeight: 200, display: 'grid', placeItems: 'center', cursor: 'pointer', color: 'var(--text-muted)', borderStyle: 'dashed' }}
+                  >
+                    <span>
+                      <Lock size={22} color="#fbbf24" />
+                      <br />
+                      Premium pick #{i + 3}
+                    </span>
+                  </button>
                 ))}
               </div>
             )}

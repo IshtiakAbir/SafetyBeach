@@ -180,30 +180,29 @@ export default function PremiumMembershipPanel({ onBookRide }) {
       <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
         {MEMBER_TABS.map((t) => {
           const Icon = t.icon;
-          const locked = !isPremium && ['recommendations', 'services'].includes(t.id);
           return (
             <button key={t.id} type="button" onClick={() => setTab(t.id)} style={tabButton(tab === t.id, '#fbbf24')}>
-              <Icon size={15} /> {t.label} {locked && '🔒'}
+              <Icon size={15} /> {t.label}
             </button>
           );
         })}
       </div>
 
-      {tab === 'recommendations' &&
-        (isPremium ? (
-          <PremiumRecommendations membership={membership} onMembershipUpdate={(m) => m && setMembership(m)} onBookRide={onBookRide} />
-        ) : (
-          <LockedNotice title="Personalized AI travel recommendations" onUpgrade={() => setTab('plans')} />
-        ))}
+      {tab === 'recommendations' && (
+        <PremiumRecommendations
+          isPremium={isPremium}
+          membership={membership}
+          onMembershipUpdate={(m) => m && setMembership(m)}
+          onBookRide={onBookRide}
+          onUpgrade={() => setTab('plans')}
+        />
+      )}
 
       {tab === 'deals' && <PremiumDeals isPremium={isPremium} onUpgrade={() => setTab('plans')} />}
 
-      {tab === 'services' &&
-        (isPremium ? (
-          <PremiumServices services={services} plans={plans} membership={membership} onUpgrade={() => setTab('plans')} />
-        ) : (
-          <LockedNotice title="Premium travel services" onUpgrade={() => setTab('plans')} />
-        ))}
+      {tab === 'services' && (
+        <PremiumServices isPremium={isPremium} services={services} plans={plans} membership={membership} onUpgrade={() => setTab('plans')} />
+      )}
 
       {tab === 'plans' && (
         <>
@@ -320,15 +319,3 @@ export default function PremiumMembershipPanel({ onBookRide }) {
   );
 }
 
-function LockedNotice({ title, onUpgrade }) {
-  return (
-    <div style={{ ...panel, textAlign: 'center', padding: '2.5rem 1.5rem' }}>
-      <Crown size={34} color="#fbbf24" />
-      <h3 style={{ color: '#fff', margin: '0.75rem 0 0.4rem' }}>{title} are a Premium benefit</h3>
-      <p style={{ color: 'var(--text-muted)', margin: '0 0 1.1rem' }}>Choose a plan to unlock this feature instantly.</p>
-      <Button variant="primary" icon={Crown} onClick={onUpgrade}>
-        View plans
-      </Button>
-    </div>
-  );
-}

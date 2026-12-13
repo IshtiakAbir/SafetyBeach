@@ -350,7 +350,7 @@ export const createBkashCheckout = async (req, res, next) => {
         success: false,
         code: 'BKASH_NOT_CONFIGURED',
         message:
-          'bKash is not set up on this server yet. Add BKASH_USERNAME, BKASH_PASSWORD, BKASH_APP_KEY and BKASH_APP_SECRET to backend/.env and restart the backend.'
+          'bKash merchant keys are missing. Add BKASH_USERNAME, BKASH_PASSWORD, BKASH_APP_KEY and BKASH_APP_SECRET (issued by bKash) to backend/.env and restart the backend. Until then use Card (demo).'
       });
     }
 
@@ -592,6 +592,7 @@ export const cancelMembership = async (req, res, next) => {
  */
 export const getRecommendations = async (req, res, next) => {
   try {
+    const active = await getActiveMembership(req.user._id);
     const overrides = sanitizePreferences({
       interests: req.query.interests ? String(req.query.interests).split(',') : undefined,
       budget: req.query.budget,
@@ -599,10 +600,26 @@ export const getRecommendations = async (req, res, next) => {
     });
     const data = await generateRecommendations({
       userId: req.user._id,
-      preferences: req.membership.preferences,
+      preferences: active?.preferences || {},
       overrides
     });
-    res.status(200).json({ success: true, data });
+
+    if (!active) {
+      // Free preview: live weather + top 2 picks. Day plan, full list and smart tips unlock with Premium.
+      return res.status(200).json({
+        success: true,
+        preview: true,
+        data: {
+          ...data,
+          topPicks: data.topPicks.slice(0, 2),
+          lockedPicks: Math.max(0, data.topPicks.length - 2),
+          dayPlan: [],
+          lockedDayPlan: true,
+          tips: data.tips.slice(0, 1)
+        }
+      });
+    }
+    res.status(200).json({ success: true, preview: false, data });
   } catch (error) {
     next(error);
   }

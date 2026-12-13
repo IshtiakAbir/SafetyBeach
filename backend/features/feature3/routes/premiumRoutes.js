@@ -33,7 +33,7 @@ router.patch('/premium/me/auto-renew', protect, requirePremium, toggleAutoRenew)
 router.post('/premium/me/cancel', protect, requirePremium, cancelMembership);
 
 // Exclusive benefits
-router.get('/premium/recommendations', protect, requirePremium, getRecommendations);
+router.get('/premium/recommendations', protect, getRecommendations); // full for members, preview for others
 router.get('/premium/deals', protect, getDeals); // locked preview for non-members
 router.get('/premium/services/requests', protect, requirePremium, getServiceRequests);
 router.post('/premium/services/requests', protect, requirePremium, createServiceRequest);

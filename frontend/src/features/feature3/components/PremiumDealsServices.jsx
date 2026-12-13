@@ -150,7 +150,7 @@ export function PremiumDeals({ isPremium, onUpgrade }) {
 
 /* ───────────────────────────── Services ───────────────────────────── */
 
-export function PremiumServices({ services = [], plans = [], membership, onUpgrade }) {
+export function PremiumServices({ isPremium = true, services = [], plans = [], membership, onUpgrade }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(null);
@@ -163,6 +163,11 @@ export function PremiumServices({ services = [], plans = [], membership, onUpgra
   const planName = (id) => plans.find((p) => p.id === id)?.name || id;
 
   const load = useCallback(async () => {
+    if (!isPremium) {
+      setRequests([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetchServiceRequests();
@@ -172,7 +177,7 @@ export function PremiumServices({ services = [], plans = [], membership, onUpgra
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isPremium]);
 
   useEffect(() => {
     load();
@@ -210,6 +215,16 @@ export function PremiumServices({ services = [], plans = [], membership, onUpgra
       <Alert type="danger" message={error} onClose={() => setError('')} />
       <Alert type="success" message={notice} onClose={() => setNotice('')} />
 
+      {!isPremium && (
+        <div style={{ ...panel, borderColor: 'rgba(251,191,36,0.45)', background: 'rgba(251,191,36,0.07)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span style={{ color: '#fcd34d', fontSize: '0.9rem', flex: 1, minWidth: 240 }}>
+            <Crown size={15} style={{ verticalAlign: 'middle' }} /> These premium travel services are included with Premium plans. Each card shows the plan you need.
+          </span>
+          <Button variant="primary" size="sm" icon={Crown} onClick={onUpgrade}>
+            Upgrade
+          </Button>
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
         {services.map((s) => {
           const Icon = SERVICE_ICONS[s.icon] || ConciergeBell;
@@ -278,6 +293,7 @@ export function PremiumServices({ services = [], plans = [], membership, onUpgra
         </form>
       )}
 
+      {isPremium && (
       <div style={panel}>
         <h3 style={sectionTitle}>
           <ConciergeBell size={19} color="#10b981" /> My service requests
@@ -311,6 +327,7 @@ export function PremiumServices({ services = [], plans = [], membership, onUpgra
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

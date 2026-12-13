@@ -67,14 +67,24 @@ export const grantToken = async () => {
   const c = config();
   if (!isBkashConfigured()) throw new BkashError('bKash credentials are not configured in backend/.env');
 
-  const { data } = await axios.post(
-    `${c.baseUrl}/tokenized/checkout/token/grant`,
-    { app_key: c.appKey, app_secret: c.appSecret },
-    {
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', username: c.username, password: c.password },
-      timeout: TIMEOUT_MS
+  let data;
+  try {
+    ({ data } = await axios.post(
+      `${c.baseUrl}/tokenized/checkout/token/grant`,
+      { app_key: c.appKey, app_secret: c.appSecret },
+      {
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', username: c.username, password: c.password },
+        timeout: TIMEOUT_MS
+      }
+    ));
+  } catch (err) {
+    if (!err.response) {
+      throw new BkashError(`Could not reach bKash at ${c.baseUrl} (${err.code || err.message}). Check your internet connection.`);
     }
-  );
+    const d = err.response.data || {};
+    const msg = d.statusMessage || d.errorMessage || d.message || `HTTP ${err.response.status}`;
+    throw new BkashError(`bKash rejected the merchant credentials (${msg}). Check the BKASH_* values in backend/.env.`, d);
+  }
   ensureOk(data, 'bKash token grant');
   if (!data?.id_token) throw new BkashError('bKash did not return an id_token', data);
 
@@ -100,6 +110,9 @@ const authedPost = async (path, body, action) => {
   } catch (err) {
     if (err instanceof BkashError) throw err;
     if (err.response?.status === 401) tokenCache = { idToken: null, expiresAt: 0 };
+    if (!err.response) {
+      throw new BkashError(`${action} failed: could not reach bKash (${err.code || err.message}). Check your internet connection.`);
+    }
     throw new BkashError(`${action} failed: ${err.response?.data?.statusMessage || err.message}`, err.response?.data || {});
   }
 };
