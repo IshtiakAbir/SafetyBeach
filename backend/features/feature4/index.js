@@ -3,6 +3,8 @@ import { protect } from '../../middleware/authMiddleware.js';
 import Complaint from '../../models/Complaint.js';
 import IncidentReport from '../../models/IncidentReport.js';
 import TransportEstimate from '../../models/TransportEstimate.js';
+import module3Routes from './module3.js';
+import module4Routes from './module4.js';
 
 const router = express.Router();
 
@@ -479,5 +481,9 @@ router.patch('/admin/incidents/:id/status', protect, adminOnly, async (req, res)
     return handleError(res, error, 'Could not update incident report.');
   }
 });
+
+// MODULE 3 and MODULE 4
+router.use(module3Routes);
+router.use(module4Routes);
 
 export default router;

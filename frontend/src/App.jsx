@@ -25,6 +25,8 @@ import MyFavourites from './features/feature1/favourites/pages/MyFavourites.jsx'
 import Feature2Entry from './features/feature2';
 import Feature3Entry from './features/feature3';
 import Feature4Entry from './features/feature4';
+import Feature4Module3 from './features/feature4/module3.jsx';
+import Feature4Module4 from './features/feature4/module4.jsx';
 
 export function App() {
   return (
@@ -61,6 +63,8 @@ export function App() {
             <Route path="feature4" element={<Navigate to="/dashboard/feature4/module1" replace />} />
             <Route path="feature4/module1" element={<Feature4Entry module="module1" />} />
             <Route path="feature4/module2" element={<Feature4Entry module="module2" />} />
+            <Route path="feature4/module3" element={<Feature4Module3 />} />
+            <Route path="feature4/module4" element={<Feature4Module4 />} />
           </Route>
 
           {/* 404 Fallback */}
