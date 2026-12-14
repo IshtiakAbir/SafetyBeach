@@ -67,7 +67,7 @@ SafetyBeach/
 │   │   ├── auth/                # AuthContext & ProtectedRoute
 │   │   ├── components/          # Reusable UI (Button, Card, Input, Alert, Loader)
 │   │   ├── features/            # Isolated 4-member frontend workspaces
-│   │   │   ├── feature1/        # Member 1 (Team Leader)
+│   │   │   ├── feature1/        # Member 1
 │   │   │   ├── feature2/        # Member 2
 │   │   │   ├── feature3/        # Member 3
 │   │   │   └── feature4/        # Member 4
@@ -204,7 +204,7 @@ To prevent merge conflicts and preserve architecture integrity:
 1. **Develop inside assigned folders:**
    - Frontend: `frontend/src/features/featureX`
    - Backend: `backend/features/featureX`
-2. **Never modify shared configuration files** (`server.js`, `App.jsx`, `authMiddleware.js`, etc.) without consulting the Team Leader.
+2. **Never modify shared configuration files** (`server.js`, `App.jsx`, `authMiddleware.js`, etc.) without consulting Member 1.
 3. **Always branch off `main`** using your designated branch (`feature/member-X`).
 4. **Never commit `.env` files** containing database credentials.
 5. **Never drop collections** or reset shared database records in `cse471_db`.

@@ -14,6 +14,7 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 import connectDB from './config/db.js';
 import authRoutes from './auth/authRoutes.js';
+import locationRoutes from './routes/locationRoutes.js';
 import feature1Routes from './features/feature1/index.js';
 import feature2Routes from './features/feature2/index.js';
 import feature3Routes from './features/feature3/index.js';
@@ -22,13 +23,18 @@ import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
 const app = express();
 
+// Trust Render's reverse proxy
+app.set('trust proxy', 1);
+
 // CORS Configuration
+const normalizedClientUrl = (process.env.CLIENT_URL || '').replace(/\/+$/, '');
+
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:5174',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:5174',
-  process.env.CLIENT_URL
+  normalizedClientUrl
 ].filter(Boolean);
 
 app.use(cors({
@@ -48,9 +54,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// MongoDB readiness check
+// Database connection readiness check middleware
 app.use((req, res, next) => {
-  if (req.path === '/api/health') {
+  // Allow health check and non-API requests regardless of DB state
+  if (req.path === '/api/health' || !req.path.startsWith('/api')) {
     return next();
   }
 
@@ -80,12 +87,25 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/locations', locationRoutes);  // Shared location catalogue — reusable by all members
 app.use('/api/feature1', feature1Routes);
 app.use('/api/feature2', feature2Routes);
 app.use('/api/feature3', feature3Routes);
 app.use('/api/feature4', feature4Routes);
 
-// Error handlers
+// Ensure unknown API routes return JSON 404 before frontend fallback
+app.use('/api', notFound);
+
+// Serve built React frontend in production
+if (process.env.NODE_ENV === 'production') {
+  const frontendDistPath = path.resolve(__dirname, '..', 'frontend', 'dist');
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+}
+
+// Error Handling Middlewares
 app.use(notFound);
 app.use(errorHandler);
 
