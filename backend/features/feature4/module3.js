@@ -17,6 +17,19 @@ export const TIERS = {
 const FOODS = ['Grilled pomfret', 'Rupchanda fry', 'Prawn curry', 'Loitta fish fry', 'Bhorta and rice platter', 'Green coconut water'];
 const ACTIVITIES = ['Sunset walk on the beach', 'Marine Drive trip', 'Island boat trip', 'Temple and heritage visit', 'Surfing lesson', 'Local market shopping'];
 
+// Read-only fallback catalogue used only when the shared locations collection has not been seeded yet
+const FALLBACK_PLACES = [
+  { name: "Long Beach Hotel Cox's Bazar", category: 'Hotel', shortDescription: 'Seafront hotel near Kolatoli Beach.', tags: ['hotel', 'beachfront', 'kolatoli'] },
+  { name: 'Sea Palace Hotel', category: 'Hotel', shortDescription: 'Mid-range hotel in the central Kolatoli hotel zone.', tags: ['hotel', 'family', 'mid-range'] },
+  { name: 'Hotel Mishkat International', category: 'Hotel', shortDescription: 'Budget-friendly hotel close to the main beach and markets.', tags: ['hotel', 'budget', 'affordable'] },
+  { name: 'Jhaubon Restaurant', category: 'Restaurant', shortDescription: 'Local restaurant known for fresh seafood and coastal dishes.', tags: ['restaurant', 'seafood', 'local'] },
+  { name: 'Seafood Village Restaurant', category: 'Restaurant', shortDescription: 'Beachside spot serving freshly caught seafood to order.', tags: ['restaurant', 'seafood', 'beachside'] },
+  { name: 'Mermaid Beach Café', category: 'Restaurant', shortDescription: 'Relaxed café near Marine Drive with fresh juices and snacks.', tags: ['cafe', 'quiet', 'beachside'] },
+  { name: 'Himchari National Park', category: 'Tourist Attraction', shortDescription: 'Forested hills, waterfalls, and panoramic ocean views.', tags: ['nature', 'hills', 'waterfall'] },
+  { name: 'Ramu Buddhist Temple & Monastery', category: 'Tourist Attraction', shortDescription: 'Historic Buddhist monastery town with ornate pagodas.', tags: ['temple', 'heritage', 'quiet'] },
+  { name: 'Maheshkhali Island', category: 'Tourist Attraction', shortDescription: 'Hilly coastal island featuring the hilltop Adinath Temple.', tags: ['island', 'temple', 'boat'] }
+];
+
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 
 const toInt = (value, min, max) => {
@@ -104,14 +117,15 @@ router.post('/recommendations', protect, async (req, res) => {
     const people = toInt(req.body.people, 1, 50);
     const days = toInt(req.body.days, 1, 30);
     const preferences = String(req.body.preferences || '').slice(0, 300);
-    if (!budget || people === null || days === null) {
+    if (budget === null || budget <= 0 || people === null || days === null) {
       return fail(res, 400, 'Enter a budget, 1-50 people and 1-30 days.');
     }
 
     const { key: tier, fits } = pickTier(budget, people, days, Math.ceil(people / 2));
-    const places = await Location.find({
+    const dbPlaces = await Location.find({
       isActive: true, category: { $in: ['Hotel', 'Restaurant', 'Tourist Attraction'] }
     }).lean();
+    const places = dbPlaces.length > 0 ? dbPlaces : FALLBACK_PLACES;
 
     let recommendations = null;
     let source = 'rules';

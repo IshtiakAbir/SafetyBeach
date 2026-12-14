@@ -1,12 +1,22 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { protect } from '../../middleware/authMiddleware.js';
 import Complaint from '../../models/Complaint.js';
 import IncidentReport from '../../models/IncidentReport.js';
 import TransportEstimate from '../../models/TransportEstimate.js';
 import module3Routes from './module3.js';
 import module4Routes from './module4.js';
+import { ensureZonesSeeded } from './services/zoneSeed.js';
 
 const router = express.Router();
+
+if (mongoose.connection.readyState === 1) {
+  ensureZonesSeeded();
+} else {
+  mongoose.connection.once('open', () => {
+    ensureZonesSeeded();
+  });
+}
 
 const VEHICLES = [
   { type: 'bus', name: 'Bus', ratePerKm: 8, baseFare: 50, capacity: 40 },
@@ -38,7 +48,13 @@ router.get('/status', (req, res) => {
     feature: 'feature4',
     assignedMember: 'Member 4',
     gitBranch: 'feature/member-4',
-    status: 'Transport Estimation and Traveller Reports API is ready',
+    modules: [
+      'module1-transport-cost',
+      'module2-complaints-incidents',
+      'module3-trip-planner',
+      'module4-safety-map'
+    ],
+    status: 'All 4 Feature 4 modules are active',
     timestamp: new Date().toISOString()
   });
 });

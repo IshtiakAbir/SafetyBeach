@@ -3,6 +3,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { protect } from '../../middleware/authMiddleware.js';
 import BeachZone from './models/BeachZone.js';
+import { ensureZonesSeeded } from './services/zoneSeed.js';
 
 const router = express.Router();
 
@@ -29,6 +30,7 @@ const handle = (res, error) => {
 
 router.get('/zones', protect, async (req, res) => {
   try {
+    await ensureZonesSeeded();
     const zones = await BeachZone.find().sort({ name: 1 }).lean();
     res.json({ success: true, zones });
   } catch (error) { handle(res, error); }

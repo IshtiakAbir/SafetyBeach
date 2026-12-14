@@ -76,6 +76,7 @@ export const Feature4Entry = ({ module = 'module1' }) => {
   const [destination, setDestination] = useState('');
   const [distanceKm, setDistanceKm] = useState('');
   const [passengers, setPassengers] = useState('1');
+  const [busType, setBusType] = useState('Non-AC');
   const [budget, setBudget] = useState('');
   const [transportResults, setTransportResults] = useState(null);
   const [transportHistory, setTransportHistory] = useState([]);
@@ -159,6 +160,9 @@ export const Feature4Entry = ({ module = 'module1' }) => {
   };
 
   useEffect(() => {
+    setActiveTab(isModule1 ? 'transport' : 'complaint');
+    setError('');
+    setSuccess('');
     if (isModule1) {
       loadTransportHistory();
     } else {
@@ -266,10 +270,12 @@ export const Feature4Entry = ({ module = 'module1' }) => {
         destination,
         distanceKm: Number(distanceKm),
         passengers: Number(passengers),
+        busType,
         ...(budget !== '' ? { budget: Number(budget) } : {})
       });
 
       setTransportResults(data);
+      await loadTransportHistory();
     } catch (err) {
       setError(err.message || 'Transport calculation failed.');
     } finally {
@@ -393,7 +399,7 @@ export const Feature4Entry = ({ module = 'module1' }) => {
   if (!isAuthenticated) {
     return (
       <div style={{ padding: '60px 20px', color: '#fff', textAlign: 'center' }}>
-        <h2>Please login to access Traveller Reports.</h2>
+        <h2>Please login to access Travel Assistance.</h2>
         <Link to="/login" style={{ color: '#f59e0b' }}>
           Go to Login
         </Link>
@@ -578,6 +584,20 @@ export const Feature4Entry = ({ module = 'module1' }) => {
                     onChange={(e) => setPassengers(e.target.value)}
                     required
                   />
+                </label>
+
+                <label style={labelStyle}>
+                  Bus Type
+                  <select
+                    style={inputStyle}
+                    value={busType}
+                    onChange={(e) => setBusType(e.target.value)}
+                  >
+                    <option value="Non-AC">Non-AC</option>
+                    <option value="AC Business">AC Business</option>
+                    <option value="AC Economy">AC Economy</option>
+                    <option value="AC Sleeper">AC Sleeper</option>
+                  </select>
                 </label>
 
                 <label style={labelStyle}>

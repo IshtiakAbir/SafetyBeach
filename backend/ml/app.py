@@ -1,9 +1,11 @@
 ﻿import json
+import os
 from pathlib import Path
 
 import joblib
 import pandas as pd
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 BASE = Path(__file__).parent
@@ -14,6 +16,12 @@ model = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
 meta = json.loads(META_PATH.read_text()) if META_PATH.exists() else {}
 
 app = FastAPI(title="SafetyBeach Transport Prediction API", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 
 class FareRequest(BaseModel):
@@ -53,3 +61,10 @@ def predict(request: FareRequest):
         "avg_error_bdt": meta.get("mae_bdt"),
         "note": "Experimental estimate, limited data" if meta.get("status") == "experimental" else "",
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
